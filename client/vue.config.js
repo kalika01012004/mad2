@@ -3,7 +3,15 @@ const { defineConfig } = require("@vue/cli-service");
 module.exports = defineConfig({
   transpileDependencies: true,
   lintOnSave: false,
-  outputDir: "dist",
+  outputDir: "build",
+  pages: {
+    index: {
+      entry: "app/bootstrap.js",
+      template: "static/shell.html",
+      filename: "index.html",
+      title: "Examination Management Portal",
+    },
+  },
   devServer: {
     port: 8000,
     proxy: {
@@ -14,4 +22,3 @@ module.exports = defineConfig({
     },
   },
 });
-

@@ -1,6 +1,6 @@
 <template>
   <div class="container-fluid px-3 px-lg-4 py-4">
-    <ul class="nav nav-pills mb-4 bg-white p-2 rounded-3 shadow-sm">
+    <ul class="nav nav-pills mb-4 sage-tab-bar">
       <li class="nav-item">
         <button :class="['nav-link', tab === 'dashboard' ? 'active' : '']" @click="setTab('dashboard')">
           <i class="bi bi-speedometer2 me-1"></i>Dashboard
@@ -38,7 +38,7 @@
       </li>
       <li class="nav-item">
         <button :class="['nav-link', tab === 'jobs' ? 'active' : '']" @click="setTab('jobs')">
-          <i class="bi bi-cpu me-1"></i>Batch Jobs &amp; Cache
+          <i class="bi bi-cpu me-1"></i>Batch Jobs &amp; Health
         </button>
       </li>
     </ul>
@@ -46,68 +46,68 @@
     <div v-if="tab === 'dashboard'">
       <div class="row g-3 mb-4">
         <div class="col-6 col-md-4 col-xl-2">
-          <div class="card kpi-card p-3 bg-white">
+          <div class="card metric-tile p-3">
             <div class="d-flex justify-content-between align-items-center">
               <div>
-                <div class="text-muted small">Courses</div>
+                <div class="text-ink-muted small">Courses</div>
                 <h3 class="fw-bold mb-0">{{ dash.summary.total_courses || 0 }}</h3>
               </div>
-              <div class="kpi-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-book"></i></div>
+              <div class="metric-glyph metric-glyph-teal"><i class="bi bi-book"></i></div>
             </div>
           </div>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
-          <div class="card kpi-card p-3 bg-white">
+          <div class="card metric-tile p-3">
             <div class="d-flex justify-content-between align-items-center">
               <div>
-                <div class="text-muted small">Examinations</div>
+                <div class="text-ink-muted small">Examinations</div>
                 <h3 class="fw-bold mb-0">{{ dash.summary.total_examinations || 0 }}</h3>
               </div>
-              <div class="kpi-icon bg-info bg-opacity-10 text-info"><i class="bi bi-journal-check"></i></div>
+              <div class="metric-glyph metric-glyph-green"><i class="bi bi-journal-check"></i></div>
             </div>
           </div>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
-          <div class="card kpi-card p-3 bg-white">
+          <div class="card metric-tile p-3">
             <div class="d-flex justify-content-between align-items-center">
               <div>
-                <div class="text-muted small">Students</div>
+                <div class="text-ink-muted small">Students</div>
                 <h3 class="fw-bold mb-0">{{ dash.summary.total_students || 0 }}</h3>
               </div>
-              <div class="kpi-icon bg-success bg-opacity-10 text-success"><i class="bi bi-people"></i></div>
+              <div class="metric-glyph metric-glyph-teal"><i class="bi bi-people"></i></div>
             </div>
           </div>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
-          <div class="card kpi-card p-3 bg-white">
+          <div class="card metric-tile p-3">
             <div class="d-flex justify-content-between align-items-center">
               <div>
-                <div class="text-muted small">Examiners</div>
+                <div class="text-ink-muted small">Examiners</div>
                 <h3 class="fw-bold mb-0">{{ dash.summary.total_examiners || 0 }}</h3>
               </div>
-              <div class="kpi-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-person-badge"></i></div>
+              <div class="metric-glyph metric-glyph-green"><i class="bi bi-person-badge"></i></div>
             </div>
           </div>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
-          <div class="card kpi-card p-3 bg-white">
+          <div class="card metric-tile p-3">
             <div class="d-flex justify-content-between align-items-center">
               <div>
-                <div class="text-muted small">Slots</div>
+                <div class="text-ink-muted small">Slots</div>
                 <h3 class="fw-bold mb-0">{{ dash.summary.total_slots || 0 }}</h3>
               </div>
-              <div class="kpi-icon bg-secondary bg-opacity-10 text-secondary"><i class="bi bi-clock-history"></i></div>
+              <div class="metric-glyph metric-glyph-sage"><i class="bi bi-clock-history"></i></div>
             </div>
           </div>
         </div>
         <div class="col-6 col-md-4 col-xl-2">
-          <div class="card kpi-card p-3 bg-white">
+          <div class="card metric-tile p-3">
             <div class="d-flex justify-content-between align-items-center">
               <div>
-                <div class="text-muted small">Bookings</div>
+                <div class="text-ink-muted small">Bookings</div>
                 <h3 class="fw-bold mb-0">{{ dash.summary.total_bookings || 0 }}</h3>
               </div>
-              <div class="kpi-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-calendar2-check"></i></div>
+              <div class="metric-glyph metric-glyph-teal"><i class="bi bi-calendar2-check"></i></div>
             </div>
           </div>
         </div>
@@ -115,33 +115,33 @@
 
       <div class="row g-4 mb-4">
         <div class="col-lg-6">
-          <div class="card section-card p-3">
-            <h6 class="fw-bold mb-3"><i class="bi bi-bar-chart-fill text-primary me-2"></i>Bookings &amp; Evaluations by Examination</h6>
-            <div class="chart-box">
+          <div class="minimal-panel p-3">
+            <h6 class="fw-semibold mb-3"><i class="bi bi-bar-chart-fill text-teal me-2"></i>Bookings &amp; Evaluations by Examination</h6>
+            <div class="chart-canvas-wrap">
               <canvas ref="chartPopularExams"></canvas>
             </div>
           </div>
         </div>
         <div class="col-lg-6">
-          <div class="card section-card p-3">
-            <h6 class="fw-bold mb-3"><i class="bi bi-person-lines-fill text-success me-2"></i>Examiner Workload</h6>
-            <div class="chart-box">
+          <div class="minimal-panel p-3">
+            <h6 class="fw-semibold mb-3"><i class="bi bi-person-lines-fill text-green me-2"></i>Examiner Workload</h6>
+            <div class="chart-canvas-wrap">
               <canvas ref="chartExaminerWorkload"></canvas>
             </div>
           </div>
         </div>
         <div class="col-lg-6">
-          <div class="card section-card p-3">
-            <h6 class="fw-bold mb-3"><i class="bi bi-pie-chart-fill text-info me-2"></i>Booking Status</h6>
-            <div class="chart-box">
+          <div class="minimal-panel p-3">
+            <h6 class="fw-semibold mb-3"><i class="bi bi-pie-chart-fill text-teal me-2"></i>Booking Status</h6>
+            <div class="chart-canvas-wrap">
               <canvas ref="chartBookingTrends"></canvas>
             </div>
           </div>
         </div>
         <div class="col-lg-6">
-          <div class="card section-card p-3">
-            <h6 class="fw-bold mb-3"><i class="bi bi-diagram-3-fill text-warning me-2"></i>Examination Status</h6>
-            <div class="chart-box">
+          <div class="minimal-panel p-3">
+            <h6 class="fw-semibold mb-3"><i class="bi bi-diagram-3-fill text-green me-2"></i>Examination Status</h6>
+            <div class="chart-canvas-wrap">
               <canvas ref="chartExamStatus"></canvas>
             </div>
           </div>
@@ -151,8 +151,8 @@
 
     <div v-if="tab === 'courses'" class="row g-4">
       <div class="col-lg-4">
-        <div class="card section-card p-4">
-          <h5 class="fw-bold mb-3">
+        <div class="minimal-panel p-4">
+          <h5 class="fw-semibold mb-3">
             {{ editingCourse ? 'Edit Course' : 'Add Course' }}
           </h5>
           <form @submit.prevent="saveCourse">
@@ -196,7 +196,7 @@
               <button type="submit" class="btn btn-primary flex-grow-1">
                 {{ editingCourse ? 'Update' : 'Create' }}
               </button>
-              <button v-if="editingCourse" type="button" class="btn btn-outline-secondary" @click="resetCourseForm">
+              <button v-if="editingCourse" type="button" class="btn btn-sage-ghost" @click="resetCourseForm">
                 Cancel
               </button>
             </div>
@@ -205,11 +205,11 @@
       </div>
 
       <div class="col-lg-8">
-        <div class="card section-card p-4">
-          <h5 class="fw-bold mb-3">Courses ({{ courses.length }})</h5>
+        <div class="minimal-panel p-4">
+          <h5 class="fw-semibold mb-3">Courses ({{ courses.length }})</h5>
           <div class="table-responsive">
             <table class="table table-hover align-middle">
-              <thead class="table-light">
+              <thead>
                 <tr>
                   <th>Code</th>
                   <th>Name</th>
@@ -222,16 +222,16 @@
               </thead>
               <tbody>
                 <tr v-for="c in courses" :key="c.id">
-                  <td><span class="badge bg-dark">{{ c.code }}</span></td>
+                  <td><span class="badge badge-forest">{{ c.code }}</span></td>
                   <td>
                     <div class="fw-semibold">{{ c.name }}</div>
-                    <small class="text-muted">{{ c.description }}</small>
+                    <small class="text-ink-muted">{{ c.description }}</small>
                   </td>
                   <td>{{ c.department }}</td>
                   <td>{{ c.credits }}</td>
-                  <td><span class="badge bg-info text-dark">{{ c.examinations_count }}</span></td>
+                  <td><span class="badge badge-teal">{{ c.examinations_count }}</span></td>
                   <td>
-                    <span :class="['badge', c.status === 'Active' ? 'bg-success' : 'bg-secondary']">{{ c.status }}</span>
+                    <span :class="['badge', c.status === 'Active' ? 'badge-green' : 'badge-muted']">{{ c.status }}</span>
                   </td>
                   <td>
                     <div class="btn-group btn-group-sm">
@@ -249,8 +249,8 @@
 
     <div v-if="tab === 'examinations'" class="row g-4">
       <div class="col-lg-4">
-        <div class="card section-card p-4">
-          <h5 class="fw-bold mb-3">{{ editingExam ? 'Edit Examination' : 'New Examination' }}</h5>
+        <div class="minimal-panel p-4">
+          <h5 class="fw-semibold mb-3">{{ editingExam ? 'Edit Examination' : 'New Examination' }}</h5>
           <form @submit.prevent="saveExam">
             <div class="mb-2">
               <label class="form-label small fw-medium">Course <span class="text-danger">*</span></label>
@@ -333,7 +333,7 @@
               <button type="submit" class="btn btn-primary flex-grow-1">
                 {{ editingExam ? 'Save' : 'Create' }}
               </button>
-              <button v-if="editingExam" type="button" class="btn btn-outline-secondary" @click="resetExamForm">
+              <button v-if="editingExam" type="button" class="btn btn-sage-ghost" @click="resetExamForm">
                 Cancel
               </button>
             </div>
@@ -342,15 +342,15 @@
       </div>
 
       <div class="col-lg-8">
-        <div v-if="activeRubricExam" class="card section-card p-4 mb-4 border-start border-4 border-primary">
+        <div v-if="activeRubricExam" class="minimal-panel p-4 mb-4 accent-border-teal">
           <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
-              <h5 class="fw-bold mb-0 text-primary">
+              <h5 class="fw-semibold mb-0 text-teal">
                 Rubrics — {{ activeRubricExam.name }}
               </h5>
-              <small class="text-muted">Max Marks: {{ activeRubricExam.max_marks }}</small>
+              <small class="text-ink-muted">Max Marks: {{ activeRubricExam.max_marks }}</small>
             </div>
-            <button class="btn btn-sm btn-outline-secondary" @click="activeRubricExam = null">Close</button>
+            <button class="btn btn-sm btn-sage-ghost" @click="activeRubricExam = null">Close</button>
           </div>
 
           <form class="row g-2 mb-3 align-items-end" @submit.prevent="addRubric">
@@ -377,7 +377,7 @@
 
           <div class="table-responsive">
             <table class="table table-sm table-bordered mb-0">
-              <thead class="table-light">
+              <thead>
                 <tr>
                   <th>Criterion</th>
                   <th>Max Marks</th>
@@ -391,33 +391,33 @@
                   <td class="fw-semibold">{{ r.criterion_name }}</td>
                   <td>{{ r.max_marks }}</td>
                   <td>{{ r.weightage }}%</td>
-                  <td class="small text-muted">{{ r.description }}</td>
+                  <td class="small text-ink-muted">{{ r.description }}</td>
                   <td>
-                    <button class="btn btn-xs btn-outline-danger btn-sm py-0" @click="removeRubric(r)">
+                    <button class="btn btn-outline-danger btn-sm py-0" @click="removeRubric(r)">
                       <i class="bi bi-trash"></i>
                     </button>
                   </td>
                 </tr>
                 <tr v-if="rubrics.length === 0">
-                  <td colspan="5" class="text-center text-muted small">No rubrics added yet.</td>
+                  <td colspan="5" class="text-center text-ink-muted small">No rubrics added yet.</td>
                 </tr>
               </tbody>
             </table>
           </div>
         </div>
 
-        <div class="card section-card p-4">
-          <h5 class="fw-bold mb-3">Examinations</h5>
-          <div v-for="ex in exams" :key="ex.id" class="border rounded-3 p-3 mb-3 bg-white shadow-sm">
+        <div class="minimal-panel p-4">
+          <h5 class="fw-semibold mb-3">Examinations</h5>
+          <div v-for="ex in exams" :key="ex.id" class="sage-subcard p-3 mb-3">
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
               <div>
-                <span class="badge bg-dark me-2">{{ ex.course_code }}</span>
-                <span class="badge bg-info text-dark me-2">{{ ex.exam_type }}</span>
-                <span class="badge bg-primary">{{ ex.status }}</span>
-                <h6 class="fw-bold mt-2 mb-1">{{ ex.name }}</h6>
-                <div class="small text-muted">
-                  Duration: <strong>{{ ex.duration }} mins</strong> | Max Marks: <strong>{{ ex.max_marks }}</strong> |
-                  Slots: <strong>{{ ex.slots_count }}</strong> ({{ ex.available_slots_count }} open) |
+                <span class="badge badge-forest me-2">{{ ex.course_code }}</span>
+                <span class="badge badge-teal me-2">{{ ex.exam_type }}</span>
+                <span class="badge badge-green">{{ ex.status }}</span>
+                <h6 class="fw-semibold mt-2 mb-1">{{ ex.name }}</h6>
+                <div class="small text-ink-muted">
+                  Duration: <strong>{{ ex.duration }} mins</strong> · Max Marks: <strong>{{ ex.max_marks }}</strong> ·
+                  Slots: <strong>{{ ex.slots_count }}</strong> ({{ ex.available_slots_count }} open) ·
                   Rubrics: <strong>{{ (ex.rubrics || []).length }}</strong>
                 </div>
               </div>
@@ -425,7 +425,7 @@
                 <button class="btn btn-outline-primary" @click="openRubrics(ex)">
                   Rubrics ({{ (ex.rubrics || []).length }})
                 </button>
-                <button class="btn btn-outline-secondary" @click="editExam(ex)">
+                <button class="btn btn-sage-ghost" @click="editExam(ex)">
                   <i class="bi bi-pencil"></i>
                 </button>
                 <button class="btn btn-outline-danger" @click="removeExam(ex)">
@@ -434,7 +434,7 @@
               </div>
             </div>
 
-            <div class="row g-2 small bg-light p-2 rounded mb-2">
+            <div class="row g-2 small sage-callout p-2 mb-2 mx-0">
               <div class="col-md-4">
                 <strong>Slot Creation:</strong><br />
                 {{ ex.slot_creation_start }} to {{ ex.slot_creation_end }}
@@ -454,7 +454,7 @@
 
             <div class="d-flex flex-wrap gap-2 mt-2">
               <button
-                :class="['btn', 'btn-sm', ex.slot_creation_open ? 'btn-warning' : 'btn-outline-warning text-dark']"
+                :class="['btn', 'btn-sm', ex.slot_creation_open ? 'btn-sage-accent' : 'btn-sage-ghost']"
                 @click="flipSlotCreation(ex)"
               >
                 {{ ex.slot_creation_open ? 'Close Slot Creation' : 'Open Slot Creation' }}
@@ -481,8 +481,8 @@
 
     <div v-if="tab === 'examiners'" class="row g-4">
       <div class="col-lg-4">
-        <div class="card section-card p-4">
-          <h5 class="fw-bold mb-3">{{ editingExaminer ? 'Edit Examiner' : 'Add Examiner' }}</h5>
+        <div class="minimal-panel p-4">
+          <h5 class="fw-semibold mb-3">{{ editingExaminer ? 'Edit Examiner' : 'Add Examiner' }}</h5>
           <form @submit.prevent="saveExaminer">
             <div class="mb-2">
               <label class="form-label small fw-medium">Full Name <span class="text-danger">*</span></label>
@@ -527,7 +527,7 @@
               <button type="submit" class="btn btn-primary flex-grow-1">
                 {{ editingExaminer ? 'Update' : 'Add Examiner' }}
               </button>
-              <button v-if="editingExaminer" type="button" class="btn btn-outline-secondary" @click="resetExaminerForm">
+              <button v-if="editingExaminer" type="button" class="btn btn-sage-ghost" @click="resetExaminerForm">
                 Cancel
               </button>
             </div>
@@ -536,11 +536,11 @@
       </div>
 
       <div class="col-lg-8">
-        <div class="card section-card p-4">
-          <h5 class="fw-bold mb-3">Examiners ({{ examiners.length }})</h5>
+        <div class="minimal-panel p-4">
+          <h5 class="fw-semibold mb-3">Examiners ({{ examiners.length }})</h5>
           <div class="table-responsive">
             <table class="table table-hover align-middle">
-              <thead class="table-light">
+              <thead>
                 <tr>
                   <th>Name</th>
                   <th>Department</th>
@@ -554,21 +554,21 @@
               <tbody>
                 <tr v-for="exm in examiners" :key="exm.id">
                   <td>
-                    <div class="fw-bold">{{ exm.name }}</div>
-                    <small class="text-muted">{{ exm.email }}</small>
+                    <div class="fw-semibold">{{ exm.name }}</div>
+                    <small class="text-ink-muted">{{ exm.email }}</small>
                   </td>
                   <td>
                     <div>{{ exm.department }}</div>
-                    <small class="text-muted">{{ exm.designation }} — {{ exm.specialization }}</small>
+                    <small class="text-ink-muted">{{ exm.designation }} — {{ exm.specialization }}</small>
                   </td>
                   <td class="small">{{ exm.contact_details || 'N/A' }}</td>
-                  <td><span class="badge bg-primary">{{ exm.assigned_exams_count }}</span></td>
+                  <td><span class="badge badge-teal">{{ exm.assigned_exams_count }}</span></td>
                   <td>
-                    <span class="badge bg-info text-dark me-1">{{ exm.slots_count }} slots</span>
-                    <span class="badge bg-success">{{ exm.evaluations_count }} evals</span>
+                    <span class="badge badge-muted me-1">{{ exm.slots_count }} slots</span>
+                    <span class="badge badge-green">{{ exm.evaluations_count }} evals</span>
                   </td>
                   <td>
-                    <span :class="['badge', exm.status === 'Active' ? 'bg-success' : 'bg-danger']">{{ exm.status }}</span>
+                    <span :class="['badge', exm.status === 'Active' ? 'badge-green' : 'badge-rose']">{{ exm.status }}</span>
                   </td>
                   <td>
                     <div class="btn-group btn-group-sm">
@@ -585,9 +585,9 @@
     </div>
 
     <div v-if="tab === 'slots'">
-      <div v-if="slotToEdit" class="card section-card p-4 mb-4 border-start border-4 border-warning">
+      <div v-if="slotToEdit" class="minimal-panel p-4 mb-4 accent-border-amber">
         <div class="d-flex justify-content-between align-items-center mb-3">
-          <h5 class="fw-bold mb-0">
+          <h5 class="fw-semibold mb-0">
             Reschedule / Reassign Slot #{{ slotToEdit.id }}
           </h5>
           <button class="btn-close" @click="slotToEdit = null"></button>
@@ -626,16 +626,16 @@
             <input type="text" class="form-control" v-model="slotEditForm.reason" required />
           </div>
           <div class="col-md-3 d-flex align-items-end">
-            <button type="submit" class="btn btn-warning fw-semibold w-100">Update Slot</button>
+            <button type="submit" class="btn btn-primary fw-semibold w-100">Update Slot</button>
           </div>
         </form>
       </div>
 
-      <div class="card section-card p-4">
-        <h5 class="fw-bold mb-3">All Examination Slots ({{ slots.length }})</h5>
+      <div class="minimal-panel p-4">
+        <h5 class="fw-semibold mb-3">All Examination Slots ({{ slots.length }})</h5>
         <div class="table-responsive">
           <table class="table table-hover align-middle">
-            <thead class="table-light">
+            <thead>
               <tr>
                 <th>ID</th>
                 <th>Examination</th>
@@ -651,20 +651,20 @@
               <tr v-for="s in slots" :key="s.id">
                 <td>#{{ s.id }}</td>
                 <td>
-                  <span class="badge bg-dark me-1">{{ s.course_code }}</span>
+                  <span class="badge badge-forest me-1">{{ s.course_code }}</span>
                   <strong>{{ s.examination_name }}</strong>
                 </td>
                 <td>
                   <div class="fw-semibold">{{ s.examiner_name }}</div>
-                  <small class="text-muted">{{ s.examiner_department }}</small>
+                  <small class="text-ink-muted">{{ s.examiner_department }}</small>
                 </td>
                 <td>
                   <div>{{ s.date }}</div>
-                  <small class="text-muted">{{ s.start_time }} - {{ s.end_time }}</small>
+                  <small class="text-ink-muted">{{ s.start_time }} - {{ s.end_time }}</small>
                 </td>
                 <td>
                   <span class="fw-bold">{{ s.available_seats }}</span> / {{ s.max_capacity }}
-                  <small class="text-muted ms-1">({{ s.booked_count }} booked)</small>
+                  <small class="text-ink-muted ms-1">({{ s.booked_count }} booked)</small>
                 </td>
                 <td class="small">
                   <div>{{ s.venue }}</div>
@@ -674,14 +674,14 @@
                   <span
                     :class="[
                       'badge',
-                      s.status === 'Available' ? 'bg-success' : s.status === 'Full' ? 'bg-warning text-dark' : 'bg-secondary',
+                      s.status === 'Available' ? 'badge-green' : s.status === 'Full' ? 'badge-amber' : 'badge-muted',
                     ]"
                   >
                     {{ s.status }}
                   </span>
                 </td>
                 <td>
-                  <button class="btn btn-sm btn-outline-warning text-dark" @click="startSlotReschedule(s)">
+                  <button class="btn btn-sm btn-sage-accent" @click="startSlotReschedule(s)">
                     Reschedule / Reassign
                   </button>
                 </td>
@@ -693,9 +693,9 @@
     </div>
 
     <div v-if="tab === 'bookings'">
-      <div v-if="bookingToMove" class="card section-card p-4 mb-4 border-start border-4 border-primary">
+      <div v-if="bookingToMove" class="minimal-panel p-4 mb-4 accent-border-teal">
         <div class="d-flex justify-content-between align-items-center mb-3">
-          <h5 class="fw-bold mb-0">
+          <h5 class="fw-semibold mb-0">
             Reschedule Booking #{{ bookingToMove.id }} — {{ bookingToMove.student_name }}
           </h5>
           <button class="btn-close" @click="bookingToMove = null"></button>
@@ -719,11 +719,11 @@
         </form>
       </div>
 
-      <div class="card section-card p-4">
-        <h5 class="fw-bold mb-3">Student Bookings ({{ bookings.length }})</h5>
+      <div class="minimal-panel p-4">
+        <h5 class="fw-semibold mb-3">Student Bookings ({{ bookings.length }})</h5>
         <div class="table-responsive">
           <table class="table table-hover align-middle">
-            <thead class="table-light">
+            <thead>
               <tr>
                 <th>ID</th>
                 <th>Student</th>
@@ -739,37 +739,37 @@
               <tr v-for="b in bookings" :key="b.id">
                 <td>#{{ b.id }}</td>
                 <td>
-                  <div class="fw-bold">{{ b.student_name }}</div>
-                  <small class="text-muted">{{ b.student_roll_number }} | {{ b.student_email }}</small>
+                  <div class="fw-semibold">{{ b.student_name }}</div>
+                  <small class="text-ink-muted">{{ b.student_roll_number }} · {{ b.student_email }}</small>
                 </td>
                 <td>
-                  <span class="badge bg-dark me-1">{{ b.course_code }}</span>
+                  <span class="badge badge-forest me-1">{{ b.course_code }}</span>
                   <span>{{ b.examination_name }}</span>
                 </td>
                 <td>
                   <div>{{ b.slot_date }}</div>
-                  <small class="text-muted">{{ b.start_time }} - {{ b.end_time }}</small>
+                  <small class="text-ink-muted">{{ b.start_time }} - {{ b.end_time }}</small>
                 </td>
                 <td>{{ b.examiner_name }}</td>
                 <td>
                   <span
                     :class="[
                       'badge',
-                      b.status === 'Completed' ? 'bg-success' : b.status === 'Booked' ? 'bg-primary' : 'bg-danger',
+                      b.status === 'Completed' ? 'badge-green' : b.status === 'Booked' ? 'badge-teal' : 'badge-rose',
                     ]"
                   >
                     {{ b.status }}
                   </span>
-                  <div v-if="b.rescheduled_by_admin" class="small text-warning fw-semibold mt-1">
+                  <div v-if="b.rescheduled_by_admin" class="small fw-medium mt-1" style="color: var(--warn-ink);">
                     Rescheduled
                   </div>
                 </td>
                 <td>
                   <div v-if="b.evaluation">
                     <strong>{{ b.evaluation.total_marks }} / {{ b.max_marks }}</strong>
-                    <span class="badge bg-info text-dark ms-1">{{ b.evaluation.grade }}</span>
+                    <span class="badge badge-teal ms-1">{{ b.evaluation.grade }}</span>
                   </div>
-                  <span v-else class="text-muted small">Pending</span>
+                  <span v-else class="text-ink-muted small">Pending</span>
                 </td>
                 <td>
                   <button class="btn btn-sm btn-outline-primary" @click="startBookingReschedule(b)">
@@ -784,8 +784,8 @@
     </div>
 
     <div v-if="tab === 'search'">
-      <div class="card section-card p-4 mb-4">
-        <h5 class="fw-bold mb-3">Search Records</h5>
+      <div class="minimal-panel p-4 mb-4">
+        <h5 class="fw-semibold mb-3">Search Records</h5>
         <div class="row g-2">
           <div class="col-md-7">
             <input
@@ -813,61 +813,61 @@
 
       <div class="row g-4">
         <div class="col-md-6" v-if="searchCategory === 'all' || searchCategory === 'students'">
-          <div class="card section-card p-3">
-            <h6 class="fw-bold text-primary">Students ({{ (searchResults.students || []).length }})</h6>
+          <div class="minimal-panel p-3">
+            <h6 class="fw-semibold text-teal">Students ({{ (searchResults.students || []).length }})</h6>
             <ul class="list-group list-group-flush">
               <li v-for="s in searchResults.students" :key="s.id" class="list-group-item d-flex justify-content-between align-items-center">
                 <div>
-                  <strong>{{ s.name }}</strong> <span class="badge bg-secondary ms-1">{{ s.roll_number }}</span>
-                  <div class="small text-muted">{{ s.email }} | {{ s.department }}</div>
+                  <strong>{{ s.name }}</strong> <span class="badge badge-muted ms-1">{{ s.roll_number }}</span>
+                  <div class="small text-ink-muted">{{ s.email }} · {{ s.department }}</div>
                 </div>
-                <span class="badge bg-success">{{ s.status }}</span>
+                <span class="badge badge-green">{{ s.status }}</span>
               </li>
             </ul>
           </div>
         </div>
 
         <div class="col-md-6" v-if="searchCategory === 'all' || searchCategory === 'examiners'">
-          <div class="card section-card p-3">
-            <h6 class="fw-bold text-info">Examiners ({{ (searchResults.examiners || []).length }})</h6>
+          <div class="minimal-panel p-3">
+            <h6 class="fw-semibold text-green">Examiners ({{ (searchResults.examiners || []).length }})</h6>
             <ul class="list-group list-group-flush">
               <li v-for="e in searchResults.examiners" :key="e.id" class="list-group-item d-flex justify-content-between align-items-center">
                 <div>
                   <strong>{{ e.name }}</strong>
-                  <div class="small text-muted">{{ e.email }} | {{ e.department }}</div>
+                  <div class="small text-ink-muted">{{ e.email }} · {{ e.department }}</div>
                 </div>
-                <span class="badge bg-info text-dark">{{ e.designation }}</span>
+                <span class="badge badge-teal">{{ e.designation }}</span>
               </li>
             </ul>
           </div>
         </div>
 
         <div class="col-md-6" v-if="searchCategory === 'all' || searchCategory === 'examinations'">
-          <div class="card section-card p-3">
-            <h6 class="fw-bold text-success">Examinations ({{ (searchResults.examinations || []).length }})</h6>
+          <div class="minimal-panel p-3">
+            <h6 class="fw-semibold text-teal">Examinations ({{ (searchResults.examinations || []).length }})</h6>
             <ul class="list-group list-group-flush">
               <li v-for="ex in searchResults.examinations" :key="ex.id" class="list-group-item d-flex justify-content-between align-items-center">
                 <div>
-                  <span class="badge bg-dark me-1">{{ ex.course_code }}</span>
+                  <span class="badge badge-forest me-1">{{ ex.course_code }}</span>
                   <strong>{{ ex.name }}</strong>
-                  <div class="small text-muted">{{ ex.exam_type }} | Max Marks: {{ ex.max_marks }}</div>
+                  <div class="small text-ink-muted">{{ ex.exam_type }} · Max Marks: {{ ex.max_marks }}</div>
                 </div>
-                <span class="badge bg-primary">{{ ex.status }}</span>
+                <span class="badge badge-green">{{ ex.status }}</span>
               </li>
             </ul>
           </div>
         </div>
 
         <div class="col-md-6" v-if="searchCategory === 'all' || searchCategory === 'bookings'">
-          <div class="card section-card p-3">
-            <h6 class="fw-bold text-warning">Bookings ({{ (searchResults.bookings || []).length }})</h6>
+          <div class="minimal-panel p-3">
+            <h6 class="fw-semibold text-green">Bookings ({{ (searchResults.bookings || []).length }})</h6>
             <ul class="list-group list-group-flush">
               <li v-for="b in searchResults.bookings" :key="b.id" class="list-group-item d-flex justify-content-between align-items-center">
                 <div>
                   <strong>#{{ b.id }} {{ b.student_name }}</strong> → {{ b.examination_name }}
-                  <div class="small text-muted">{{ b.slot_date }} ({{ b.start_time }}-{{ b.end_time }}) | {{ b.examiner_name }}</div>
+                  <div class="small text-ink-muted">{{ b.slot_date }} ({{ b.start_time }}-{{ b.end_time }}) · {{ b.examiner_name }}</div>
                 </div>
-                <span class="badge bg-secondary">{{ b.status }}</span>
+                <span class="badge badge-muted">{{ b.status }}</span>
               </li>
             </ul>
           </div>
@@ -877,12 +877,12 @@
 
     <div v-if="tab === 'jobs'" class="row g-4">
       <div class="col-lg-5">
-        <div class="card section-card p-4 mb-4">
-          <h5 class="fw-bold mb-3">Celery Background Jobs</h5>
+        <div class="minimal-panel p-4 mb-4">
+          <h5 class="fw-semibold mb-3">Celery Background Jobs</h5>
           <div class="d-grid gap-3">
-            <div class="p-3 border rounded-3 bg-light">
-              <h6 class="fw-bold mb-1">Daily Examination Reminder</h6>
-              <p class="small text-muted mb-2">
+            <div class="p-3 sage-callout">
+              <h6 class="fw-semibold mb-1">Daily Examination Reminder</h6>
+              <p class="small text-ink-muted mb-2">
                 Sends reminders to students with upcoming bookings via Google Chat, Email, and Notifications.
               </p>
               <button class="btn btn-primary btn-sm w-100" @click="runDailyReminder">
@@ -890,9 +890,9 @@
               </button>
             </div>
 
-            <div class="p-3 border rounded-3 bg-light">
-              <h6 class="fw-bold mb-1">Monthly Examination Report</h6>
-              <p class="small text-muted mb-2">
+            <div class="p-3 sage-callout">
+              <h6 class="fw-semibold mb-1">Monthly Examination Report</h6>
+              <p class="small text-ink-muted mb-2">
                 Generates monthly examination summary in HTML and PDF formats for Admin.
               </p>
               <button class="btn btn-success btn-sm w-100" @click="runMonthlyReport">
@@ -902,39 +902,43 @@
           </div>
         </div>
 
-        <div class="card section-card p-4">
-          <h5 class="fw-bold mb-3">Redis Cache Stats</h5>
+        <div class="minimal-panel p-4 mb-4">
+          <h5 class="fw-semibold mb-3">Cache &amp; Resilience Telemetry</h5>
           <ul class="list-group list-group-flush small">
-            <li class="list-group-item d-flex justify-content-between">
-              <span>Backend Mode:</span>
-              <span class="badge bg-success">{{ dash.cache_info.mode || 'active' }}</span>
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span>Cache Mode:</span>
+              <span class="badge badge-green">{{ dash.cache_info.mode || 'active' }}</span>
             </li>
-            <li class="list-group-item d-flex justify-content-between">
-              <span>Active Keys:</span>
-              <strong>{{ dash.cache_info.active_keys || 0 }}</strong>
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span>Active Keys / Hit Rate:</span>
+              <strong>{{ dash.cache_info.active_keys || 0 }} keys ({{ dash.cache_info.hit_rate_pct || 0 }}%)</strong>
             </li>
-            <li class="list-group-item d-flex justify-content-between">
-              <span>Cache Hits:</span>
-              <strong class="text-success">{{ dash.cache_info.hits || 0 }}</strong>
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span>Cache Hits / Misses:</span>
+              <span><strong class="text-green">{{ dash.cache_info.hits || 0 }}</strong> / <strong>{{ dash.cache_info.misses || 0 }}</strong></span>
             </li>
-            <li class="list-group-item d-flex justify-content-between">
-              <span>Cache Misses:</span>
-              <strong class="text-secondary">{{ dash.cache_info.misses || 0 }}</strong>
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span>Invalidations / Fallbacks:</span>
+              <strong>{{ dash.cache_info.invalidations || 0 }} / {{ dash.cache_info.fallback_events || 0 }}</strong>
             </li>
-            <li class="list-group-item d-flex justify-content-between">
-              <span>Invalidations:</span>
-              <strong class="text-warning">{{ dash.cache_info.invalidations || 0 }}</strong>
+            <li v-if="systemHealth" class="list-group-item d-flex justify-content-between px-0">
+              <span>Worker Mode:</span>
+              <span class="badge badge-teal">{{ systemHealth.workers?.mode || 'ready' }}</span>
+            </li>
+            <li v-if="systemHealth" class="list-group-item d-flex justify-content-between px-0">
+              <span>Database / Rollbacks:</span>
+              <strong>{{ systemHealth.database?.healthy ? 'Healthy' : 'Degraded' }} ({{ systemHealth.error_telemetry?.db_rollbacks || 0 }} rollbacks)</strong>
             </li>
           </ul>
         </div>
       </div>
 
       <div class="col-lg-7">
-        <div class="card section-card p-4">
-          <h5 class="fw-bold mb-3">Job Execution History</h5>
+        <div class="minimal-panel p-4">
+          <h5 class="fw-semibold mb-3">Job Execution History</h5>
           <div class="table-responsive mb-3">
             <table class="table table-sm table-hover align-middle">
-              <thead class="table-light">
+              <thead>
                 <tr>
                   <th>Job</th>
                   <th>Summary</th>
@@ -944,15 +948,15 @@
               <tbody>
                 <tr v-for="log in jobLogs" :key="log.id">
                   <td>
-                    <span class="badge bg-primary">{{ log.job_name }}</span>
-                    <div class="small text-muted">{{ (log.created_at || '').slice(0, 19).replace('T', ' ') }}</div>
+                    <span class="badge badge-teal">{{ log.job_name }}</span>
+                    <div class="small text-ink-muted">{{ (log.created_at || '').slice(0, 19).replace('T', ' ') }}</div>
                   </td>
                   <td class="small">{{ log.summary }}</td>
                   <td>
                     <div class="d-flex gap-1">
                       <button
                         v-if="log.has_html_preview"
-                        class="btn btn-xs btn-outline-info btn-sm py-0"
+                        class="btn btn-sage-accent btn-sm py-0"
                         @click="previewHtml = log.html_preview"
                       >
                         HTML
@@ -961,7 +965,7 @@
                         v-if="log.artifact_path && log.job_name === 'monthly_report'"
                         :href="resolveUrl('/api/admin/reports/download/' + log.artifact_path)"
                         target="_blank"
-                        class="btn btn-xs btn-outline-danger btn-sm py-0"
+                        class="btn btn-outline-primary btn-sm py-0"
                       >
                         PDF
                       </a>
@@ -969,7 +973,7 @@
                         v-if="log.artifact_path && log.job_name === 'csv_export'"
                         :href="resolveUrl('/api/student/exports/download/' + log.artifact_path)"
                         target="_blank"
-                        class="btn btn-xs btn-outline-success btn-sm py-0"
+                        class="btn btn-outline-success btn-sm py-0"
                       >
                         CSV
                       </a>
@@ -977,7 +981,7 @@
                   </td>
                 </tr>
                 <tr v-if="jobLogs.length === 0">
-                  <td colspan="3" class="text-center text-muted small py-3">
+                  <td colspan="3" class="text-center text-ink-muted small py-3">
                     No jobs executed yet.
                   </td>
                 </tr>
@@ -985,9 +989,9 @@
             </table>
           </div>
 
-          <div v-if="previewHtml" class="border rounded p-3 bg-light">
+          <div v-if="previewHtml" class="sage-callout p-3">
             <div class="d-flex justify-content-between align-items-center mb-2">
-              <strong class="small text-primary">HTML Preview</strong>
+              <strong class="small text-teal">HTML Preview</strong>
               <button class="btn-close btn-sm" @click="previewHtml = ''"></button>
             </div>
             <div v-html="previewHtml" class="bg-white p-3 rounded border"></div>
@@ -1000,10 +1004,10 @@
 
 <script>
 import Chart from "chart.js/auto";
-import EMP_API from "../services/api";
+import portalHttp from "../network/httpClient";
 
 export default {
-  name: "AdminPortal",
+  name: "GovernanceWorkspace",
   emits: ["notify", "refresh-notifications"],
   data() {
     const today = new Date().toISOString().slice(0, 10);
@@ -1011,6 +1015,7 @@ export default {
     return {
       tab: "dashboard",
       dash: { summary: {}, charts: {}, cache_info: {} },
+      systemHealth: null,
       courses: [],
       exams: [],
       examiners: [],
@@ -1114,7 +1119,7 @@ export default {
   },
   methods: {
     resolveUrl(path) {
-      return EMP_API.resolveUrl(path);
+      return portalHttp.resolveUrl(path);
     },
     clearCharts() {
       if (this.c1) this.c1.destroy();
@@ -1124,15 +1129,16 @@ export default {
     },
     async fetchAll() {
       try {
-        const [d, c, ex, exm, st, sl, bk, jl] = await Promise.all([
-          EMP_API.get("/api/admin/dashboard"),
-          EMP_API.get("/api/admin/courses"),
-          EMP_API.get("/api/admin/examinations"),
-          EMP_API.get("/api/admin/examiners"),
-          EMP_API.get("/api/admin/students"),
-          EMP_API.get("/api/admin/slots"),
-          EMP_API.get("/api/admin/bookings"),
-          EMP_API.get("/api/admin/jobs/logs"),
+        const [d, c, ex, exm, st, sl, bk, jl, diag] = await Promise.all([
+          portalHttp.get("/api/admin/dashboard"),
+          portalHttp.get("/api/admin/courses"),
+          portalHttp.get("/api/admin/examinations"),
+          portalHttp.get("/api/admin/examiners"),
+          portalHttp.get("/api/admin/students"),
+          portalHttp.get("/api/admin/slots"),
+          portalHttp.get("/api/admin/bookings"),
+          portalHttp.get("/api/admin/jobs/logs"),
+          portalHttp.get("/api/health/diagnostics").catch(() => null),
         ]);
         this.dash = d;
         this.courses = c.courses || [];
@@ -1142,6 +1148,7 @@ export default {
         this.slots = sl.slots || [];
         this.bookings = bk.bookings || [];
         this.jobLogs = jl.logs || [];
+        this.systemHealth = diag;
 
         if (!this.examForm.course_id && this.courses.length > 0) {
           this.examForm.course_id = this.courses[0].id;
@@ -1166,6 +1173,12 @@ export default {
       if (!ch) return;
       this.clearCharts();
 
+      const gridColor = "rgba(15, 118, 110, 0.08)";
+      const baseScales = {
+        x: { grid: { display: false } },
+        y: { grid: { color: gridColor }, beginAtZero: true },
+      };
+
       const el1 = this.$refs.chartPopularExams;
       if (el1 && ch.popular_examinations) {
         this.c1 = new Chart(el1, {
@@ -1176,18 +1189,18 @@ export default {
               {
                 label: "Bookings",
                 data: ch.popular_examinations.bookings,
-                backgroundColor: "rgba(13, 110, 253, 0.78)",
+                backgroundColor: "rgba(15, 118, 110, 0.82)",
                 borderRadius: 6,
               },
               {
                 label: "Evaluations",
                 data: ch.popular_examinations.evaluations,
-                backgroundColor: "rgba(25, 135, 84, 0.78)",
+                backgroundColor: "rgba(31, 122, 83, 0.78)",
                 borderRadius: 6,
               },
             ],
           },
-          options: { responsive: true, maintainAspectRatio: false },
+          options: { responsive: true, maintainAspectRatio: false, scales: baseScales },
         });
       }
 
@@ -1201,18 +1214,18 @@ export default {
               {
                 label: "Slots",
                 data: ch.examiner_workload.slots_created,
-                backgroundColor: "rgba(102, 16, 242, 0.75)",
+                backgroundColor: "rgba(45, 156, 143, 0.82)",
                 borderRadius: 6,
               },
               {
                 label: "Evaluated",
                 data: ch.examiner_workload.evaluations_completed,
-                backgroundColor: "rgba(253, 126, 20, 0.8)",
+                backgroundColor: "rgba(15, 92, 86, 0.82)",
                 borderRadius: 6,
               },
             ],
           },
-          options: { responsive: true, maintainAspectRatio: false },
+          options: { responsive: true, maintainAspectRatio: false, scales: baseScales },
         });
       }
 
@@ -1225,7 +1238,9 @@ export default {
             datasets: [
               {
                 data: ch.booking_trends.data,
-                backgroundColor: ["#0d6efd", "#198754", "#dc3545"],
+                backgroundColor: ["#0f766e", "#1f7a53", "#b85c5c"],
+                borderWidth: 2,
+                borderColor: "#fcfdfb",
               },
             ],
           },
@@ -1242,7 +1257,9 @@ export default {
             datasets: [
               {
                 data: ch.exam_status_distribution.data,
-                backgroundColor: ["#6c757d", "#0dcaf0", "#0d6efd", "#ffc107", "#198754"],
+                backgroundColor: ["#94a9a1", "#5bb5a2", "#0f766e", "#d4a359", "#1f7a53"],
+                borderWidth: 2,
+                borderColor: "#fcfdfb",
               },
             ],
           },
@@ -1278,10 +1295,10 @@ export default {
     async saveCourse() {
       try {
         if (this.editingCourse) {
-          await EMP_API.put(`/api/admin/courses/${this.editingCourse.id}`, this.courseForm);
+          await portalHttp.put(`/api/admin/courses/${this.editingCourse.id}`, this.courseForm);
           this.$emit("notify", "Course updated.");
         } else {
-          await EMP_API.post("/api/admin/courses", this.courseForm);
+          await portalHttp.post("/api/admin/courses", this.courseForm);
           this.$emit("notify", "Course created.");
         }
         this.resetCourseForm();
@@ -1293,7 +1310,7 @@ export default {
     async removeCourse(c) {
       if (!confirm(`Delete course '${c.code}'?`)) return;
       try {
-        await EMP_API.delete(`/api/admin/courses/${c.id}`);
+        await portalHttp.delete(`/api/admin/courses/${c.id}`);
         this.$emit("notify", "Course deleted.");
         await this.fetchAll();
       } catch (err) {
@@ -1346,10 +1363,10 @@ export default {
     async saveExam() {
       try {
         if (this.editingExam) {
-          await EMP_API.put(`/api/admin/examinations/${this.editingExam.id}`, this.examForm);
+          await portalHttp.put(`/api/admin/examinations/${this.editingExam.id}`, this.examForm);
           this.$emit("notify", "Examination updated.");
         } else {
-          await EMP_API.post("/api/admin/examinations", this.examForm);
+          await portalHttp.post("/api/admin/examinations", this.examForm);
           this.$emit("notify", "Examination created.");
         }
         this.resetExamForm();
@@ -1361,7 +1378,7 @@ export default {
     async removeExam(ex) {
       if (!confirm(`Delete examination '${ex.name}'?`)) return;
       try {
-        await EMP_API.delete(`/api/admin/examinations/${ex.id}`);
+        await portalHttp.delete(`/api/admin/examinations/${ex.id}`);
         this.$emit("notify", "Examination deleted.");
         await this.fetchAll();
       } catch (err) {
@@ -1370,7 +1387,7 @@ export default {
     },
     async flipSlotCreation(ex) {
       try {
-        const res = await EMP_API.post(`/api/admin/examinations/${ex.id}/toggle-slot-creation`, {
+        const res = await portalHttp.post(`/api/admin/examinations/${ex.id}/toggle-slot-creation`, {
           open: !ex.slot_creation_open,
         });
         this.$emit("notify", res.message);
@@ -1381,7 +1398,7 @@ export default {
     },
     async flipSlotBooking(ex) {
       try {
-        const res = await EMP_API.post(`/api/admin/examinations/${ex.id}/toggle-slot-booking`, {
+        const res = await portalHttp.post(`/api/admin/examinations/${ex.id}/toggle-slot-booking`, {
           open: !ex.slot_booking_open,
         });
         this.$emit("notify", res.message);
@@ -1392,7 +1409,7 @@ export default {
     },
     async flipResults(ex) {
       try {
-        const res = await EMP_API.post(`/api/admin/examinations/${ex.id}/publish-results`, {
+        const res = await portalHttp.post(`/api/admin/examinations/${ex.id}/publish-results`, {
           publish: !ex.results_published,
         });
         this.$emit("notify", res.message);
@@ -1405,7 +1422,7 @@ export default {
     async openRubrics(ex) {
       this.activeRubricExam = ex;
       try {
-        const res = await EMP_API.get(`/api/admin/examinations/${ex.id}/rubrics`);
+        const res = await portalHttp.get(`/api/admin/examinations/${ex.id}/rubrics`);
         this.rubrics = res.rubrics || [];
       } catch (err) {
         this.$emit("notify", err.message, "danger");
@@ -1414,7 +1431,7 @@ export default {
     async addRubric() {
       if (!this.activeRubricExam) return;
       try {
-        await EMP_API.post(
+        await portalHttp.post(
           `/api/admin/examinations/${this.activeRubricExam.id}/rubrics`,
           this.rubricForm
         );
@@ -1428,7 +1445,7 @@ export default {
     },
     async removeRubric(r) {
       try {
-        await EMP_API.delete(`/api/admin/rubrics/${r.id}`);
+        await portalHttp.delete(`/api/admin/rubrics/${r.id}`);
         await this.openRubrics(this.activeRubricExam);
         await this.fetchAll();
         this.$emit("notify", "Rubric deleted.");
@@ -1470,10 +1487,10 @@ export default {
     async saveExaminer() {
       try {
         if (this.editingExaminer) {
-          await EMP_API.put(`/api/admin/examiners/${this.editingExaminer.id}`, this.examinerForm);
+          await portalHttp.put(`/api/admin/examiners/${this.editingExaminer.id}`, this.examinerForm);
           this.$emit("notify", "Examiner updated.");
         } else {
-          await EMP_API.post("/api/admin/examiners", this.examinerForm);
+          await portalHttp.post("/api/admin/examiners", this.examinerForm);
           this.$emit("notify", "Examiner added.");
         }
         this.resetExaminerForm();
@@ -1485,7 +1502,7 @@ export default {
     async removeExaminer(exm) {
       if (!confirm(`Remove examiner '${exm.name}'?`)) return;
       try {
-        await EMP_API.delete(`/api/admin/examiners/${exm.id}`);
+        await portalHttp.delete(`/api/admin/examiners/${exm.id}`);
         this.$emit("notify", "Examiner removed.");
         await this.fetchAll();
       } catch (err) {
@@ -1510,7 +1527,7 @@ export default {
     async saveSlotReschedule() {
       if (!this.slotToEdit) return;
       try {
-        const res = await EMP_API.put(
+        const res = await portalHttp.put(
           `/api/admin/slots/${this.slotToEdit.id}/reschedule`,
           this.slotEditForm
         );
@@ -1535,7 +1552,7 @@ export default {
     async saveBookingReschedule() {
       if (!this.bookingToMove) return;
       try {
-        const res = await EMP_API.put(
+        const res = await portalHttp.put(
           `/api/admin/bookings/${this.bookingToMove.id}/reschedule`,
           this.bookingMoveForm
         );
@@ -1549,7 +1566,7 @@ export default {
 
     async doSearch() {
       try {
-        const res = await EMP_API.get(
+        const res = await portalHttp.get(
           `/api/admin/search?q=${encodeURIComponent(this.searchQuery)}&category=${encodeURIComponent(
             this.searchCategory
           )}`
@@ -1562,7 +1579,7 @@ export default {
 
     async runDailyReminder() {
       try {
-        const res = await EMP_API.post("/api/admin/jobs/daily-reminder");
+        const res = await portalHttp.post("/api/admin/jobs/daily-reminder");
         this.$emit("notify", res.message);
         await this.fetchAll();
         this.$emit("refresh-notifications");
@@ -1572,7 +1589,7 @@ export default {
     },
     async runMonthlyReport() {
       try {
-        const res = await EMP_API.post("/api/admin/jobs/monthly-report");
+        const res = await portalHttp.post("/api/admin/jobs/monthly-report");
         this.$emit("notify", res.message);
         await this.fetchAll();
         this.$emit("refresh-notifications");

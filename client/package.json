@@ -1,6 +1,6 @@
 {
-  "name": "emp-v2-frontend",
-  "version": "2.0.0",
+  "name": "emp-portal-client",
+  "version": "2.1.0",
   "private": true,
   "scripts": {
     "serve": "vue-cli-service serve --port 8000",
@@ -22,4 +22,3 @@
     "not dead"
   ]
 }
-

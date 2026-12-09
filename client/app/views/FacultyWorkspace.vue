@@ -2,32 +2,32 @@
   <div class="container-fluid px-3 px-lg-4 py-4">
     <div class="row g-3 mb-4">
       <div class="col-6 col-md-3">
-        <div class="card kpi-card p-3 bg-white">
-          <div class="text-muted small">Assigned Examinations</div>
-          <h3 class="fw-bold text-primary mb-0">{{ dash.summary.assigned_examinations_count || 0 }}</h3>
+        <div class="card metric-tile p-3">
+          <div class="text-ink-muted small">Assigned Examinations</div>
+          <h3 class="fw-bold text-teal mb-0 mt-1">{{ dash.summary.assigned_examinations_count || 0 }}</h3>
         </div>
       </div>
       <div class="col-6 col-md-3">
-        <div class="card kpi-card p-3 bg-white">
-          <div class="text-muted small">Created Slots</div>
-          <h3 class="fw-bold text-info mb-0">{{ dash.summary.created_slots_count || 0 }}</h3>
+        <div class="card metric-tile p-3">
+          <div class="text-ink-muted small">Created Slots</div>
+          <h3 class="fw-bold text-green mb-0 mt-1">{{ dash.summary.created_slots_count || 0 }}</h3>
         </div>
       </div>
       <div class="col-6 col-md-3">
-        <div class="card kpi-card p-3 bg-white">
-          <div class="text-muted small">Booked Students</div>
-          <h3 class="fw-bold text-success mb-0">{{ dash.summary.booked_students_count || 0 }}</h3>
+        <div class="card metric-tile p-3">
+          <div class="text-ink-muted small">Booked Students</div>
+          <h3 class="fw-bold text-teal mb-0 mt-1">{{ dash.summary.booked_students_count || 0 }}</h3>
         </div>
       </div>
       <div class="col-6 col-md-3">
-        <div class="card kpi-card p-3 bg-white">
-          <div class="text-muted small">Pending Evaluations</div>
-          <h3 class="fw-bold text-warning mb-0">{{ dash.summary.pending_evaluations_count || 0 }}</h3>
+        <div class="card metric-tile p-3">
+          <div class="text-ink-muted small">Pending Evaluations</div>
+          <h3 class="fw-bold mb-0 mt-1" style="color: var(--warn-ink);">{{ dash.summary.pending_evaluations_count || 0 }}</h3>
         </div>
       </div>
     </div>
 
-    <ul class="nav nav-pills mb-4 bg-white p-2 rounded-3 shadow-sm">
+    <ul class="nav nav-pills mb-4 sage-tab-bar">
       <li class="nav-item">
         <button :class="['nav-link', tab === 'dashboard' ? 'active' : '']" @click="tab = 'dashboard'">
           <i class="bi bi-easel me-1"></i>Assigned Examinations
@@ -45,25 +45,25 @@
       </li>
     </ul>
 
-    <div v-if="tab === 'dashboard'" class="card section-card p-4">
-      <h5 class="fw-bold mb-3">Assigned Examinations</h5>
+    <div v-if="tab === 'dashboard'" class="minimal-panel p-4">
+      <h5 class="fw-semibold mb-3">Assigned Examinations</h5>
       <div class="row g-3">
         <div v-for="ex in dash.assigned_examinations" :key="ex.id" class="col-md-6">
-          <div class="border rounded-3 p-3 h-100 bg-white">
+          <div class="sage-subcard p-3 h-100 d-flex flex-column">
             <div class="d-flex justify-content-between mb-2">
-              <span class="badge bg-dark">{{ ex.course_code }} - {{ ex.course_name }}</span>
-              <span class="badge bg-primary">{{ ex.status }}</span>
+              <span class="badge badge-forest">{{ ex.course_code }} - {{ ex.course_name }}</span>
+              <span class="badge badge-teal">{{ ex.status }}</span>
             </div>
-            <h5 class="fw-bold mb-1">{{ ex.name }}</h5>
-            <p class="small text-muted mb-2">
-              Type: <strong>{{ ex.exam_type }}</strong> | Duration: <strong>{{ ex.duration }} mins</strong> | Max Marks: <strong>{{ ex.max_marks }}</strong>
+            <h5 class="fw-semibold mb-1">{{ ex.name }}</h5>
+            <p class="small text-ink-muted mb-2">
+              Type: <strong>{{ ex.exam_type }}</strong> · Duration: <strong>{{ ex.duration }} mins</strong> · Max Marks: <strong>{{ ex.max_marks }}</strong>
             </p>
-            <div class="small bg-light p-2 rounded mb-3">
+            <div class="small sage-callout p-2 mb-3">
               <div><strong>Slot Creation:</strong> {{ ex.slot_creation_start }} to {{ ex.slot_creation_end }}</div>
               <div><strong>Student Booking:</strong> {{ ex.slot_booking_start }} to {{ ex.slot_booking_end }}</div>
             </div>
-            <div class="d-flex justify-content-between align-items-center">
-              <span :class="['badge', ex.can_create_slots ? 'bg-success' : 'bg-secondary']">
+            <div class="d-flex justify-content-between align-items-center mt-auto">
+              <span :class="['badge', ex.can_create_slots ? 'badge-green' : 'badge-muted']">
                 {{ ex.can_create_slots ? 'Slot Creation Open' : 'Slot Creation Closed' }}
               </span>
               <button
@@ -76,13 +76,16 @@
             </div>
           </div>
         </div>
+        <div v-if="(dash.assigned_examinations || []).length === 0" class="col-12 text-center text-ink-muted small py-4">
+          No examinations assigned yet.
+        </div>
       </div>
     </div>
 
     <div v-if="tab === 'slots'" class="row g-4">
       <div class="col-lg-4">
-        <div class="card section-card p-4">
-          <h5 class="fw-bold mb-3">{{ editingSlot ? 'Edit Slot' : 'Add Slot' }}</h5>
+        <div class="minimal-panel p-4">
+          <h5 class="fw-semibold mb-3">{{ editingSlot ? 'Edit Slot' : 'Add Slot' }}</h5>
           <form @submit.prevent="saveSlot">
             <div class="mb-2">
               <label class="form-label small fw-medium">Examination <span class="text-danger">*</span></label>
@@ -122,7 +125,7 @@
               <button type="submit" class="btn btn-primary flex-grow-1">
                 {{ editingSlot ? 'Update' : 'Create' }}
               </button>
-              <button v-if="editingSlot" type="button" class="btn btn-outline-secondary" @click="resetSlotForm">
+              <button v-if="editingSlot" type="button" class="btn btn-sage-ghost" @click="resetSlotForm">
                 Cancel
               </button>
             </div>
@@ -131,14 +134,14 @@
       </div>
 
       <div class="col-lg-8">
-        <div class="card section-card p-4">
-          <h5 class="fw-bold mb-3">My Examination Slots ({{ (dash.slots || []).length }})</h5>
-          <p class="small text-muted">
+        <div class="minimal-panel p-4">
+          <h5 class="fw-semibold mb-2">My Examination Slots ({{ (dash.slots || []).length }})</h5>
+          <p class="small text-ink-muted mb-3">
             Slots can be edited or removed before student booking begins and while no students are booked.
           </p>
           <div class="table-responsive">
             <table class="table table-hover align-middle">
-              <thead class="table-light">
+              <thead>
                 <tr>
                   <th>Examination</th>
                   <th>Date &amp; Time</th>
@@ -151,23 +154,23 @@
               <tbody>
                 <tr v-for="s in dash.slots" :key="s.id">
                   <td>
-                    <span class="badge bg-dark me-1">{{ s.course_code }}</span>
+                    <span class="badge badge-forest me-1">{{ s.course_code }}</span>
                     <strong>{{ s.examination_name }}</strong>
                   </td>
                   <td>
                     <div>{{ s.date }}</div>
-                    <small class="text-muted">{{ s.start_time }} - {{ s.end_time }}</small>
+                    <small class="text-ink-muted">{{ s.start_time }} - {{ s.end_time }}</small>
                   </td>
                   <td>
                     <strong>{{ s.available_seats }}</strong> / {{ s.max_capacity }}
-                    <small class="text-muted">({{ s.booked_count }} booked)</small>
+                    <small class="text-ink-muted">({{ s.booked_count }} booked)</small>
                   </td>
                   <td class="small">
                     <div>{{ s.venue }}</div>
                     <a v-if="s.meeting_link" :href="s.meeting_link" target="_blank">Meeting Link</a>
                   </td>
                   <td>
-                    <span :class="['badge', s.status === 'Available' ? 'bg-success' : s.status === 'Full' ? 'bg-warning text-dark' : 'bg-secondary']">
+                    <span :class="['badge', s.status === 'Available' ? 'badge-green' : s.status === 'Full' ? 'badge-amber' : 'badge-muted']">
                       {{ s.status }}
                     </span>
                   </td>
@@ -190,14 +193,14 @@
     </div>
 
     <div v-if="tab === 'evaluations'">
-      <div v-if="activeBooking" class="card section-card p-4 mb-4 border-start border-4 border-success">
+      <div v-if="activeBooking" class="minimal-panel p-4 mb-4 accent-border-green">
         <div class="d-flex justify-content-between align-items-center mb-3">
           <div>
-            <h5 class="fw-bold mb-0 text-success">
+            <h5 class="fw-semibold mb-0 text-green">
               Evaluate: {{ activeBooking.student_name }} ({{ activeBooking.student_roll_number }})
             </h5>
-            <small class="text-muted">
-              {{ activeBooking.examination_name }} | Max Marks: <strong>{{ activeBooking.max_marks }}</strong>
+            <small class="text-ink-muted">
+              {{ activeBooking.examination_name }} · Max Marks: <strong>{{ activeBooking.max_marks }}</strong>
             </small>
           </div>
           <button class="btn-close" @click="activeBooking = null"></button>
@@ -206,7 +209,7 @@
         <form @submit.prevent="saveEvaluation">
           <div v-if="rubricInputs.length > 0" class="table-responsive mb-3">
             <table class="table table-bordered align-middle">
-              <thead class="table-light">
+              <thead>
                 <tr>
                   <th>Criterion</th>
                   <th>Weightage</th>
@@ -218,8 +221,8 @@
               <tbody>
                 <tr v-for="item in rubricInputs" :key="item.rubric_id">
                   <td>
-                    <div class="fw-bold">{{ item.criterion_name }}</div>
-                    <small class="text-muted">{{ item.description }}</small>
+                    <div class="fw-semibold">{{ item.criterion_name }}</div>
+                    <small class="text-ink-muted">{{ item.description }}</small>
                   </td>
                   <td>{{ item.weightage }}%</td>
                   <td>{{ item.max_marks }}</td>
@@ -253,8 +256,8 @@
             </div>
             <div class="col-md-4 text-end">
               <div class="mb-2">
-                <span class="text-muted small">Total: </span>
-                <span class="fs-5 fw-bold text-primary">{{ calcTotal() }} / {{ activeBooking.max_marks }}</span>
+                <span class="text-ink-muted small">Total: </span>
+                <span class="fs-5 fw-bold text-teal">{{ calcTotal() }} / {{ activeBooking.max_marks }}</span>
               </div>
               <button type="submit" class="btn btn-success w-100 fw-semibold">
                 Save Evaluation
@@ -264,11 +267,11 @@
         </form>
       </div>
 
-      <div class="card section-card p-4">
-        <h5 class="fw-bold mb-3">Booked Students ({{ (dash.bookings || []).length }})</h5>
+      <div class="minimal-panel p-4">
+        <h5 class="fw-semibold mb-3">Booked Students ({{ (dash.bookings || []).length }})</h5>
         <div class="table-responsive">
           <table class="table table-hover align-middle">
-            <thead class="table-light">
+            <thead>
               <tr>
                 <th>ID</th>
                 <th>Student</th>
@@ -283,27 +286,27 @@
               <tr v-for="b in dash.bookings" :key="b.id">
                 <td>#{{ b.id }}</td>
                 <td>
-                  <div class="fw-bold">{{ b.student_name }}</div>
-                  <small class="text-muted">{{ b.student_roll_number }} | {{ b.student_email }}</small>
+                  <div class="fw-semibold">{{ b.student_name }}</div>
+                  <small class="text-ink-muted">{{ b.student_roll_number }} · {{ b.student_email }}</small>
                 </td>
                 <td>
-                  <span class="badge bg-dark me-1">{{ b.course_code }}</span>
+                  <span class="badge badge-forest me-1">{{ b.course_code }}</span>
                   <span>{{ b.examination_name }}</span>
                 </td>
                 <td>
                   <div>{{ b.slot_date }}</div>
-                  <small class="text-muted">{{ b.start_time }} - {{ b.end_time }}</small>
+                  <small class="text-ink-muted">{{ b.start_time }} - {{ b.end_time }}</small>
                 </td>
                 <td>
-                  <span :class="['badge', b.status === 'Completed' ? 'bg-success' : 'bg-primary']">{{ b.status }}</span>
+                  <span :class="['badge', b.status === 'Completed' ? 'badge-green' : 'badge-teal']">{{ b.status }}</span>
                 </td>
                 <td>
                   <div v-if="b.evaluation">
                     <strong>{{ b.evaluation.total_marks }} / {{ b.max_marks }}</strong>
-                    <span class="badge bg-info text-dark ms-1">{{ b.evaluation.grade }}</span>
-                    <div class="small text-muted">{{ b.evaluation.remarks }}</div>
+                    <span class="badge badge-teal ms-1">{{ b.evaluation.grade }}</span>
+                    <div class="small text-ink-muted">{{ b.evaluation.remarks }}</div>
                   </div>
-                  <span v-else class="badge bg-warning text-dark">Pending</span>
+                  <span v-else class="badge badge-amber">Pending</span>
                 </td>
                 <td>
                   <button class="btn btn-sm btn-primary" @click="startEvaluate(b)">
@@ -312,7 +315,7 @@
                 </td>
               </tr>
               <tr v-if="(dash.bookings || []).length === 0">
-                <td colspan="7" class="text-center text-muted py-3">No students booked yet.</td>
+                <td colspan="7" class="text-center text-ink-muted py-3">No students booked yet.</td>
               </tr>
             </tbody>
           </table>
@@ -323,10 +326,10 @@
 </template>
 
 <script>
-import EMP_API from "../services/api";
+import portalHttp from "../network/httpClient";
 
 export default {
-  name: "ExaminerPortal",
+  name: "FacultyWorkspace",
   emits: ["notify"],
   data() {
     const nextWeek = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
@@ -360,7 +363,7 @@ export default {
   methods: {
     async fetchDash() {
       try {
-        const res = await EMP_API.get("/api/examiner/dashboard");
+        const res = await portalHttp.get("/api/examiner/dashboard");
         this.dash = res;
         if (!this.slotForm.examination_id && res.assigned_examinations && res.assigned_examinations.length > 0) {
           const openEx = res.assigned_examinations.find((e) => e.can_create_slots) || res.assigned_examinations[0];
@@ -401,10 +404,10 @@ export default {
     async saveSlot() {
       try {
         if (this.editingSlot) {
-          await EMP_API.put(`/api/examiner/slots/${this.editingSlot.id}`, this.slotForm);
+          await portalHttp.put(`/api/examiner/slots/${this.editingSlot.id}`, this.slotForm);
           this.$emit("notify", "Slot updated.");
         } else {
-          await EMP_API.post("/api/examiner/slots", this.slotForm);
+          await portalHttp.post("/api/examiner/slots", this.slotForm);
           this.$emit("notify", "Slot created.");
         }
         this.resetSlotForm();
@@ -416,7 +419,7 @@ export default {
     async removeSlot(s) {
       if (!confirm(`Delete slot on ${s.date} (${s.start_time}-${s.end_time})?`)) return;
       try {
-        await EMP_API.delete(`/api/examiner/slots/${s.id}`);
+        await portalHttp.delete(`/api/examiner/slots/${s.id}`);
         this.$emit("notify", "Slot deleted.");
         await this.fetchDash();
       } catch (err) {
@@ -426,7 +429,7 @@ export default {
     async startEvaluate(b) {
       this.activeBooking = b;
       try {
-        const res = await EMP_API.get(`/api/admin/examinations/${b.examination_id}/rubrics`);
+        const res = await portalHttp.get(`/api/admin/examinations/${b.examination_id}/rubrics`);
         const rubrics = res.rubrics || [];
         const prev = b.evaluation && b.evaluation.rubric_breakdown ? b.evaluation.rubric_breakdown : [];
 
@@ -457,7 +460,7 @@ export default {
     async saveEvaluation() {
       if (!this.activeBooking) return;
       try {
-        const res = await EMP_API.post(
+        const res = await portalHttp.post(
           `/api/examiner/bookings/${this.activeBooking.id}/evaluate`,
           {
             remarks: this.remarks,

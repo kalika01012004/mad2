@@ -2,48 +2,56 @@
   <div class="container py-4 py-lg-5">
     <div class="row g-4 align-items-stretch">
       <div class="col-lg-6">
-        <div class="auth-hero p-4 p-lg-5 h-100 d-flex flex-column justify-content-between shadow">
+        <div class="gateway-panel p-4 p-lg-5 h-100 d-flex flex-column justify-content-between">
           <div>
-            <span class="badge bg-info text-dark mb-3 px-3 py-2 fw-semibold">
+            <span
+              class="badge mb-3 px-3 py-2 fw-medium"
+              style="background: rgba(247, 248, 245, 0.14); color: #e6f4f1; border: 1px solid rgba(247, 248, 245, 0.2);"
+            >
               Examination Management Portal
             </span>
-            <h1 class="fw-bold display-6 mb-3">EMP — V2</h1>
-            <p class="lead opacity-90 mb-4">
-              Manage course examinations, examiner slot schedules, student slot bookings, rubric evaluations, and result scorecards in one place.
+            <h1 class="fw-bold display-6 mb-3" style="letter-spacing: -0.02em;">EMP — V2</h1>
+            <p class="mb-4" style="color: rgba(247, 248, 245, 0.85); line-height: 1.65;">
+              A calm, centralized workspace for course examinations, examiner slot scheduling, student slot bookings, rubric evaluations, and official result scorecards.
             </p>
             <div class="row g-3">
               <div class="col-sm-6">
-                <div class="p-3 rounded bg-white bg-opacity-10">
-                  <h6 class="fw-bold mb-1"><i class="bi bi-shield-lock-fill text-warning me-2"></i>Admin</h6>
-                  <small class="opacity-75">Courses, timelines, rubrics, rescheduling &amp; reports</small>
+                <div class="p-3 gateway-feature-box h-100">
+                  <h6 class="fw-semibold mb-1"><i class="bi bi-shield-check me-2" style="color: #a7e3d4;"></i>Admin</h6>
+                  <small style="color: rgba(247, 248, 245, 0.78);">Courses, timelines, rubrics, rescheduling &amp; reports</small>
                 </div>
               </div>
               <div class="col-sm-6">
-                <div class="p-3 rounded bg-white bg-opacity-10">
-                  <h6 class="fw-bold mb-1"><i class="bi bi-person-workspace text-info me-2"></i>Examiner</h6>
-                  <small class="opacity-75">Slot creation &amp; rubric evaluation</small>
+                <div class="p-3 gateway-feature-box h-100">
+                  <h6 class="fw-semibold mb-1"><i class="bi bi-person-workspace me-2" style="color: #a7e3d4;"></i>Examiner</h6>
+                  <small style="color: rgba(247, 248, 245, 0.78);">Slot creation &amp; criterion-wise rubric grading</small>
                 </div>
               </div>
               <div class="col-sm-6">
-                <div class="p-3 rounded bg-white bg-opacity-10">
-                  <h6 class="fw-bold mb-1"><i class="bi bi-calendar2-check text-success me-2"></i>Student</h6>
-                  <small class="opacity-75">Slot booking, CSV history export &amp; PDF scorecards</small>
+                <div class="p-3 gateway-feature-box h-100">
+                  <h6 class="fw-semibold mb-1"><i class="bi bi-calendar2-check me-2" style="color: #a7e3d4;"></i>Student</h6>
+                  <small style="color: rgba(247, 248, 245, 0.78);">Slot booking, CSV history export &amp; PDF scorecards</small>
                 </div>
               </div>
               <div class="col-sm-6">
-                <div class="p-3 rounded bg-white bg-opacity-10">
-                  <h6 class="fw-bold mb-1"><i class="bi bi-lightning-charge-fill text-danger me-2"></i>Batch Jobs</h6>
-                  <small class="opacity-75">Daily reminders, monthly reports &amp; Redis cache</small>
+                <div class="p-3 gateway-feature-box h-100">
+                  <h6 class="fw-semibold mb-1"><i class="bi bi-activity me-2" style="color: #a7e3d4;"></i>Resilient Jobs</h6>
+                  <small style="color: rgba(247, 248, 245, 0.78);">Daily reminders, monthly reports &amp; fault-tolerant cache</small>
                 </div>
               </div>
             </div>
+          </div>
+          <div class="mt-4 pt-3 border-top" style="border-color: rgba(247, 248, 245, 0.15) !important;">
+            <small style="color: rgba(247, 248, 245, 0.7);">
+              Unified JWT authentication · Automatic cache &amp; worker fallbacks
+            </small>
           </div>
         </div>
       </div>
 
       <div class="col-lg-6">
-        <div class="card section-card p-4 p-lg-5 h-100">
-          <ul class="nav nav-pills nav-fill mb-4 bg-light p-1 rounded-3">
+        <div class="minimal-panel p-4 p-lg-5 h-100">
+          <ul class="nav nav-pills nav-fill mb-4 sage-callout p-1">
             <li class="nav-item">
               <button
                 :class="['nav-link', authTab === 'login' ? 'active' : '']"
@@ -63,12 +71,12 @@
           </ul>
 
           <form v-if="authTab === 'login'" @submit.prevent="handleLogin" novalidate>
-            <h4 class="fw-bold mb-1">Sign In</h4>
-            <p class="text-muted small mb-4">
+            <h4 class="fw-semibold mb-1">Sign In</h4>
+            <p class="text-ink-muted small mb-4">
               Log in as Admin, Examiner, or Student.
             </p>
             <div class="mb-3">
-              <label class="form-label fw-medium">Email or Username <span class="text-danger">*</span></label>
+              <label class="form-label small fw-medium">Email or Username <span class="text-danger">*</span></label>
               <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-envelope"></i></span>
                 <input
@@ -81,7 +89,7 @@
               </div>
             </div>
             <div class="mb-4">
-              <label class="form-label fw-medium">Password <span class="text-danger">*</span></label>
+              <label class="form-label small fw-medium">Password <span class="text-danger">*</span></label>
               <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-key"></i></span>
                 <input
@@ -101,9 +109,9 @@
           </form>
 
           <form v-else @submit.prevent="handleRegister">
-            <h4 class="fw-bold mb-1">Student Registration</h4>
+            <h4 class="fw-semibold mb-1">Student Registration</h4>
             <div class="alert alert-info py-2 small mb-3">
-              Only students can self-register. Examiners are added by the Admin.
+              Only students can self-register. Examiners are onboarded by the Admin.
             </div>
             <div class="row g-3">
               <div class="col-md-6">
@@ -153,10 +161,10 @@
 </template>
 
 <script>
-import EMP_API from "../services/api";
+import portalHttp from "../network/httpClient";
 
 export default {
-  name: "AuthView",
+  name: "AccessGateway",
   emits: ["authenticated", "notify"],
   data() {
     return {
@@ -182,9 +190,9 @@ export default {
       }
       this.loading = true;
       try {
-        const res = await EMP_API.post("/api/auth/login", this.loginForm);
-        EMP_API.setToken(res.access_token);
-        EMP_API.setUser(res.user);
+        const res = await portalHttp.post("/api/auth/login", this.loginForm);
+        portalHttp.setToken(res.access_token);
+        portalHttp.setUser(res.user);
         this.$emit("notify", `Signed in as ${res.user.name}.`, "success");
         this.$emit("authenticated", res.user);
       } catch (err) {
@@ -204,9 +212,9 @@ export default {
       }
       this.loading = true;
       try {
-        const res = await EMP_API.post("/api/auth/register", this.registerForm);
-        EMP_API.setToken(res.access_token);
-        EMP_API.setUser(res.user);
+        const res = await portalHttp.post("/api/auth/register", this.registerForm);
+        portalHttp.setToken(res.access_token);
+        portalHttp.setUser(res.user);
         this.$emit("notify", "Registration complete.", "success");
         this.$emit("authenticated", res.user);
       } catch (err) {
