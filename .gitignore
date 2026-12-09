@@ -1,9 +1,26 @@
+# Python & Virtual Environments
 .venv/
+venv/
 __pycache__/
 *.py[cod]
+*.pyo
+*.pyd
 .pytest_cache/
+
+# Node / Frontend Dependencies & Build Artifacts
+client/node_modules/
+client/build/
+npm-debug.log*
+
+# Local Runtime / Celery Schedule Files
+celerybeat-schedule*
+server/storage/csv_exports/*
+server/storage/pdf_reports/*
+!server/storage/csv_exports/.gitkeep
+!server/storage/pdf_reports/.gitkeep
+
+# OS & Editor Files
 .DS_Store
-backend/instance/
-frontend/node_modules/
-frontend/dist/
-*.log
+.vscode/
+.idea/
+*.swp
