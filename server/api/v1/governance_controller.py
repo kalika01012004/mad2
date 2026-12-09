@@ -1,31 +1,40 @@
-from flask import Blueprint, request, jsonify, send_from_directory
-from models import (
-    db,
-    User,
+"""Administrator governance endpoints: analytics, courses, exams, rubrics, examiners, slots, bookings, search, and jobs."""
+
+from flask import Blueprint, jsonify, request, send_from_directory
+
+from api.guards import require_roles
+from caching.store import fetch_cached, get_cache_metrics, purge_cache_prefixes, store_cached
+from core.resilience import build_error_response, parse_positive_int, safe_db_commit, safe_json_body
+from core.settings import ServerSettings
+from database.entities import (
+    Booking,
     Course,
+    Evaluation,
     Examination,
-    ExaminerAssignment,
     ExaminationRubric,
     ExaminationSlot,
-    Booking,
-    Evaluation,
-    Notification,
+    ExaminerAssignment,
     JobExecutionLog,
+    Notification,
+    User,
+    db,
 )
-from routes import role_required
-from cache import cache_get, cache_set, cache_invalidate_prefix, get_cache_info
-from tasks import send_daily_exam_reminders, generate_monthly_exam_report, send_email_safe, dispatch_task
-from config import Config
+from workers.jobs import (
+    compile_monthly_report,
+    deliver_email_safe,
+    dispatch_background_job,
+    dispatch_daily_reminders,
+)
 
-admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
+governance_bp = Blueprint("governance", __name__, url_prefix="/api/admin")
 
 
-@admin_bp.route("/dashboard", methods=["GET"])
-@role_required("admin")
-def admin_dashboard():
-    cached = cache_get("admin:dashboard")
+@governance_bp.route("/dashboard", methods=["GET"])
+@require_roles("admin")
+def governance_dashboard():
+    cached = fetch_cached("admin:dashboard")
     if cached:
-        cached["cache_info"] = get_cache_info()
+        cached["cache_info"] = get_cache_metrics()
         return jsonify(cached), 200
 
     courses_cnt = Course.query.count()
@@ -96,36 +105,36 @@ def admin_dashboard():
                 "data": list(status_map.values()),
             },
         },
-        "cache_info": get_cache_info(),
+        "cache_info": get_cache_metrics(),
     }
-    cache_set("admin:dashboard", data, timeout=60)
+    store_cached("admin:dashboard", data, timeout=60)
     return jsonify(data), 200
 
 
-@admin_bp.route("/courses", methods=["GET"])
-@role_required("admin")
+@governance_bp.route("/courses", methods=["GET"])
+@require_roles("admin")
 def list_courses():
     rows = Course.query.order_by(Course.code.asc()).all()
     return jsonify({"courses": [c.to_dict() for c in rows]}), 200
 
 
-@admin_bp.route("/courses", methods=["POST"])
-@role_required("admin")
+@governance_bp.route("/courses", methods=["POST"])
+@require_roles("admin")
 def create_course():
-    body = request.get_json() or {}
+    body = safe_json_body()
     code = (body.get("code") or "").strip().upper()
     name = (body.get("name") or "").strip()
     desc = (body.get("description") or "").strip()
     dept = (body.get("department") or "Computer Science").strip()
-    credits = int(body.get("credits") or 4)
+    credits = parse_positive_int(body.get("credits"), "credits", default=4)
     sem = (body.get("semester") or "Term 1 - 2026").strip()
     status = (body.get("status") or "Active").strip()
 
     if not code or not name:
-        return jsonify({"error": "Course code and name are required."}), 400
+        return build_error_response("Course code and name are required.", 400)
 
     if Course.query.filter_by(code=code).first():
-        return jsonify({"error": f"Course code '{code}' already exists."}), 409
+        return build_error_response(f"Course code '{code}' already exists.", 409, "DUPLICATE_COURSE")
 
     course = Course(
         code=code,
@@ -137,77 +146,77 @@ def create_course():
         status=status,
     )
     db.session.add(course)
-    db.session.commit()
-    cache_invalidate_prefix("admin:", "exams:", "courses:")
+    safe_db_commit(db, "create course")
+    purge_cache_prefixes("admin:", "exams:", "courses:")
     return jsonify({"message": "Course added.", "course": course.to_dict()}), 201
 
 
-@admin_bp.route("/courses/<int:course_id>", methods=["PUT"])
-@role_required("admin")
+@governance_bp.route("/courses/<int:course_id>", methods=["PUT"])
+@require_roles("admin")
 def update_course(course_id):
     course = db.session.get(Course, course_id)
     if not course:
-        return jsonify({"error": "Course not found."}), 404
+        return build_error_response("Course not found.", 404, "COURSE_NOT_FOUND")
 
-    body = request.get_json() or {}
-    if "code" in body and body["code"].strip():
-        new_code = body["code"].strip().upper()
+    body = safe_json_body()
+    if "code" in body and str(body["code"]).strip():
+        new_code = str(body["code"]).strip().upper()
         dup = Course.query.filter(Course.code == new_code, Course.id != course.id).first()
         if dup:
-            return jsonify({"error": f"Course code '{new_code}' is already taken."}), 409
+            return build_error_response(f"Course code '{new_code}' is already taken.", 409)
         course.code = new_code
-    if "name" in body and body["name"].strip():
-        course.name = body["name"].strip()
+    if "name" in body and str(body["name"]).strip():
+        course.name = str(body["name"]).strip()
     if "description" in body:
-        course.description = body["description"].strip()
+        course.description = str(body["description"]).strip()
     if "department" in body:
-        course.department = body["department"].strip()
+        course.department = str(body["department"]).strip()
     if "credits" in body:
-        course.credits = int(body["credits"])
+        course.credits = parse_positive_int(body["credits"], "credits")
     if "semester" in body:
-        course.semester = body["semester"].strip()
+        course.semester = str(body["semester"]).strip()
     if "status" in body:
-        course.status = body["status"].strip()
+        course.status = str(body["status"]).strip()
 
-    db.session.commit()
-    cache_invalidate_prefix("admin:", "exams:", "courses:")
+    safe_db_commit(db, "update course")
+    purge_cache_prefixes("admin:", "exams:", "courses:")
     return jsonify({"message": "Course updated.", "course": course.to_dict()}), 200
 
 
-@admin_bp.route("/courses/<int:course_id>", methods=["DELETE"])
-@role_required("admin")
+@governance_bp.route("/courses/<int:course_id>", methods=["DELETE"])
+@require_roles("admin")
 def delete_course(course_id):
     course = db.session.get(Course, course_id)
     if not course:
-        return jsonify({"error": "Course not found."}), 404
+        return build_error_response("Course not found.", 404, "COURSE_NOT_FOUND")
 
     db.session.delete(course)
-    db.session.commit()
-    cache_invalidate_prefix("admin:", "exams:", "courses:")
+    safe_db_commit(db, "delete course")
+    purge_cache_prefixes("admin:", "exams:", "courses:")
     return jsonify({"message": "Course removed."}), 200
 
 
-@admin_bp.route("/examinations", methods=["GET"])
-@role_required("admin")
+@governance_bp.route("/examinations", methods=["GET"])
+@require_roles("admin")
 def list_examinations():
-    cached = cache_get("exams:admin_list")
+    cached = fetch_cached("exams:admin_list")
     if cached:
         return jsonify({"examinations": cached, "cached": True}), 200
 
     rows = Examination.query.order_by(Examination.created_at.desc()).all()
     out = [e.to_dict(include_details=True) for e in rows]
-    cache_set("exams:admin_list", out, timeout=90)
+    store_cached("exams:admin_list", out, timeout=90)
     return jsonify({"examinations": out, "cached": False}), 200
 
 
-@admin_bp.route("/examinations", methods=["POST"])
-@role_required("admin")
+@governance_bp.route("/examinations", methods=["POST"])
+@require_roles("admin")
 def create_examination():
-    body = request.get_json() or {}
+    body = safe_json_body()
     cid = body.get("course_id")
     name = (body.get("name") or "").strip()
     etype = (body.get("exam_type") or "Viva").strip()
-    dur = int(body.get("duration") or 30)
+    dur = parse_positive_int(body.get("duration"), "duration", default=30)
     max_m = float(body.get("max_marks") or 100.0)
     pass_m = float(body.get("passing_marks") or 40.0)
     instr = (body.get("instructions") or "").strip()
@@ -221,11 +230,11 @@ def create_examination():
     sb_open = bool(body.get("slot_booking_open", status == "Booking Open"))
 
     if not cid or not name:
-        return jsonify({"error": "Course and examination name are required."}), 400
-    if not db.session.get(Course, int(cid)):
-        return jsonify({"error": "Course not found."}), 404
+        return build_error_response("Course and examination name are required.", 400)
+    if not db.session.get(Course, parse_positive_int(cid, "course_id")):
+        return build_error_response("Course not found.", 404, "COURSE_NOT_FOUND")
     if not (sc_start and sc_end and sb_start and sb_end):
-        return jsonify({"error": "Slot creation and booking start/end dates are required."}), 400
+        return build_error_response("Slot creation and booking start/end dates are required.", 400)
 
     exam = Examination(
         course_id=int(cid),
@@ -263,43 +272,43 @@ def create_examination():
                 )
             )
 
-    db.session.commit()
-    cache_invalidate_prefix("admin:", "exams:", "rubrics:", "slots:")
+    safe_db_commit(db, "create examination")
+    purge_cache_prefixes("admin:", "exams:", "rubrics:", "slots:")
     return jsonify({"message": "Examination created.", "examination": exam.to_dict()}), 201
 
 
-@admin_bp.route("/examinations/<int:exam_id>", methods=["PUT"])
-@role_required("admin")
+@governance_bp.route("/examinations/<int:exam_id>", methods=["PUT"])
+@require_roles("admin")
 def update_examination(exam_id):
     exam = db.session.get(Examination, exam_id)
     if not exam:
-        return jsonify({"error": "Examination not found."}), 404
+        return build_error_response("Examination not found.", 404, "EXAM_NOT_FOUND")
 
-    body = request.get_json() or {}
+    body = safe_json_body()
     if "course_id" in body and body["course_id"]:
-        exam.course_id = int(body["course_id"])
-    if "name" in body and body["name"].strip():
-        exam.name = body["name"].strip()
-    if "exam_type" in body and body["exam_type"].strip():
-        exam.exam_type = body["exam_type"].strip()
+        exam.course_id = parse_positive_int(body["course_id"], "course_id")
+    if "name" in body and str(body["name"]).strip():
+        exam.name = str(body["name"]).strip()
+    if "exam_type" in body and str(body["exam_type"]).strip():
+        exam.exam_type = str(body["exam_type"]).strip()
     if "duration" in body:
-        exam.duration = int(body["duration"])
+        exam.duration = parse_positive_int(body["duration"], "duration")
     if "max_marks" in body:
         exam.max_marks = float(body["max_marks"])
     if "passing_marks" in body:
         exam.passing_marks = float(body["passing_marks"])
     if "instructions" in body:
-        exam.instructions = body["instructions"].strip()
+        exam.instructions = str(body["instructions"]).strip()
     if "slot_creation_start" in body:
-        exam.slot_creation_start = body["slot_creation_start"].strip()
+        exam.slot_creation_start = str(body["slot_creation_start"]).strip()
     if "slot_creation_end" in body:
-        exam.slot_creation_end = body["slot_creation_end"].strip()
+        exam.slot_creation_end = str(body["slot_creation_end"]).strip()
     if "slot_booking_start" in body:
-        exam.slot_booking_start = body["slot_booking_start"].strip()
+        exam.slot_booking_start = str(body["slot_booking_start"]).strip()
     if "slot_booking_end" in body:
-        exam.slot_booking_end = body["slot_booking_end"].strip()
+        exam.slot_booking_end = str(body["slot_booking_end"]).strip()
     if "status" in body:
-        exam.status = body["status"].strip()
+        exam.status = str(body["status"]).strip()
     if "slot_creation_open" in body:
         exam.slot_creation_open = bool(body["slot_creation_open"])
     if "slot_booking_open" in body:
@@ -314,32 +323,32 @@ def update_examination(exam_id):
             if fac and fac.role == "examiner":
                 db.session.add(ExaminerAssignment(examination_id=exam.id, examiner_id=fac.id))
 
-    db.session.commit()
-    cache_invalidate_prefix("admin:", "exams:", "rubrics:", "slots:")
+    safe_db_commit(db, "update examination")
+    purge_cache_prefixes("admin:", "exams:", "rubrics:", "slots:")
     return jsonify({"message": "Examination updated.", "examination": exam.to_dict()}), 200
 
 
-@admin_bp.route("/examinations/<int:exam_id>", methods=["DELETE"])
-@role_required("admin")
+@governance_bp.route("/examinations/<int:exam_id>", methods=["DELETE"])
+@require_roles("admin")
 def delete_examination(exam_id):
     exam = db.session.get(Examination, exam_id)
     if not exam:
-        return jsonify({"error": "Examination not found."}), 404
+        return build_error_response("Examination not found.", 404, "EXAM_NOT_FOUND")
 
     db.session.delete(exam)
-    db.session.commit()
-    cache_invalidate_prefix("admin:", "exams:", "rubrics:", "slots:")
+    safe_db_commit(db, "delete examination")
+    purge_cache_prefixes("admin:", "exams:", "rubrics:", "slots:")
     return jsonify({"message": "Examination deleted."}), 200
 
 
-@admin_bp.route("/examinations/<int:exam_id>/toggle-slot-creation", methods=["POST"])
-@role_required("admin")
+@governance_bp.route("/examinations/<int:exam_id>/toggle-slot-creation", methods=["POST"])
+@require_roles("admin")
 def toggle_slot_creation(exam_id):
     exam = db.session.get(Examination, exam_id)
     if not exam:
-        return jsonify({"error": "Examination not found."}), 404
+        return build_error_response("Examination not found.", 404, "EXAM_NOT_FOUND")
 
-    body = request.get_json() or {}
+    body = safe_json_body()
     exam.slot_creation_open = bool(body["open"]) if "open" in body else (not exam.slot_creation_open)
 
     if exam.slot_creation_open and exam.status == "Draft":
@@ -347,8 +356,8 @@ def toggle_slot_creation(exam_id):
     elif not exam.slot_creation_open and exam.status == "Slot Creation" and not exam.slot_booking_open:
         exam.status = "Draft"
 
-    db.session.commit()
-    cache_invalidate_prefix("admin:", "exams:", "slots:")
+    safe_db_commit(db, "toggle slot creation")
+    purge_cache_prefixes("admin:", "exams:", "slots:")
     label = "opened" if exam.slot_creation_open else "closed"
     return jsonify({
         "message": f"Slot creation {label} for '{exam.name}'.",
@@ -356,14 +365,14 @@ def toggle_slot_creation(exam_id):
     }), 200
 
 
-@admin_bp.route("/examinations/<int:exam_id>/toggle-slot-booking", methods=["POST"])
-@role_required("admin")
+@governance_bp.route("/examinations/<int:exam_id>/toggle-slot-booking", methods=["POST"])
+@require_roles("admin")
 def toggle_slot_booking(exam_id):
     exam = db.session.get(Examination, exam_id)
     if not exam:
-        return jsonify({"error": "Examination not found."}), 404
+        return build_error_response("Examination not found.", 404, "EXAM_NOT_FOUND")
 
-    body = request.get_json() or {}
+    body = safe_json_body()
     exam.slot_booking_open = bool(body["open"]) if "open" in body else (not exam.slot_booking_open)
 
     if exam.slot_booking_open:
@@ -371,8 +380,8 @@ def toggle_slot_booking(exam_id):
     elif not exam.slot_booking_open and exam.status == "Booking Open":
         exam.status = "Closed"
 
-    db.session.commit()
-    cache_invalidate_prefix("admin:", "exams:", "slots:")
+    safe_db_commit(db, "toggle slot booking")
+    purge_cache_prefixes("admin:", "exams:", "slots:")
     label = "opened" if exam.slot_booking_open else "closed"
     return jsonify({
         "message": f"Slot booking {label} for '{exam.name}'.",
@@ -380,14 +389,14 @@ def toggle_slot_booking(exam_id):
     }), 200
 
 
-@admin_bp.route("/examinations/<int:exam_id>/publish-results", methods=["POST"])
-@role_required("admin")
+@governance_bp.route("/examinations/<int:exam_id>/publish-results", methods=["POST"])
+@require_roles("admin")
 def publish_examination_results(exam_id):
     exam = db.session.get(Examination, exam_id)
     if not exam:
-        return jsonify({"error": "Examination not found."}), 404
+        return build_error_response("Examination not found.", 404, "EXAM_NOT_FOUND")
 
-    body = request.get_json() or {}
+    body = safe_json_body()
     publish = bool(body.get("publish", True))
     exam.results_published = publish
 
@@ -410,7 +419,7 @@ def publish_examination_results(exam_id):
                         action_url=f"/api/student/bookings/{ev.booking_id}/scorecard",
                     )
                 )
-                send_email_safe(
+                deliver_email_safe(
                     ev.student.email,
                     f"Result Published: {exam.name}",
                     f"<p>Hello {ev.student.name},</p><p>Your result for <strong>{exam.name}</strong> is published.</p>"
@@ -418,44 +427,44 @@ def publish_examination_results(exam_id):
                 )
                 notified += 1
 
-    db.session.commit()
-    cache_invalidate_prefix("admin:", "exams:", "slots:")
+    safe_db_commit(db, "publish results")
+    purge_cache_prefixes("admin:", "exams:", "slots:")
     msg = f"Results published for '{exam.name}' ({notified} notified)." if publish else f"Results unpublished for '{exam.name}'."
     return jsonify({"message": msg, "examination": exam.to_dict()}), 200
 
 
-@admin_bp.route("/examinations/<int:exam_id>/rubrics", methods=["GET"])
-@role_required("admin", "examiner", "student")
+@governance_bp.route("/examinations/<int:exam_id>/rubrics", methods=["GET"])
+@require_roles("admin", "examiner", "student")
 def list_exam_rubrics(exam_id):
     key = f"rubrics:exam:{exam_id}"
-    cached = cache_get(key)
+    cached = fetch_cached(key)
     if cached is not None:
         return jsonify({"rubrics": cached, "cached": True}), 200
 
     exam = db.session.get(Examination, exam_id)
     if not exam:
-        return jsonify({"error": "Examination not found."}), 404
+        return build_error_response("Examination not found.", 404, "EXAM_NOT_FOUND")
 
     rows = [r.to_dict() for r in exam.rubrics]
-    cache_set(key, rows, timeout=180)
+    store_cached(key, rows, timeout=180)
     return jsonify({"rubrics": rows, "cached": False}), 200
 
 
-@admin_bp.route("/examinations/<int:exam_id>/rubrics", methods=["POST"])
-@role_required("admin")
+@governance_bp.route("/examinations/<int:exam_id>/rubrics", methods=["POST"])
+@require_roles("admin")
 def create_exam_rubric(exam_id):
     exam = db.session.get(Examination, exam_id)
     if not exam:
-        return jsonify({"error": "Examination not found."}), 404
+        return build_error_response("Examination not found.", 404, "EXAM_NOT_FOUND")
 
-    body = request.get_json() or {}
+    body = safe_json_body()
     cname = (body.get("criterion_name") or "").strip()
     max_m = float(body.get("max_marks") or 0)
     wt = float(body.get("weightage") or 0)
     desc = (body.get("description") or "").strip()
 
     if not cname or max_m <= 0:
-        return jsonify({"error": "Criterion name and positive max marks are required."}), 400
+        return build_error_response("Criterion name and positive max marks are required.", 400)
 
     rubric = ExaminationRubric(
         examination_id=exam.id,
@@ -465,49 +474,49 @@ def create_exam_rubric(exam_id):
         description=desc,
     )
     db.session.add(rubric)
-    db.session.commit()
-    cache_invalidate_prefix(f"rubrics:exam:{exam_id}", "exams:")
+    safe_db_commit(db, "create rubric")
+    purge_cache_prefixes(f"rubrics:exam:{exam_id}", "exams:")
     return jsonify({"message": "Rubric added.", "rubric": rubric.to_dict()}), 201
 
 
-@admin_bp.route("/rubrics/<int:rubric_id>", methods=["PUT"])
-@role_required("admin")
+@governance_bp.route("/rubrics/<int:rubric_id>", methods=["PUT"])
+@require_roles("admin")
 def update_exam_rubric(rubric_id):
     rubric = db.session.get(ExaminationRubric, rubric_id)
     if not rubric:
-        return jsonify({"error": "Rubric not found."}), 404
+        return build_error_response("Rubric not found.", 404, "RUBRIC_NOT_FOUND")
 
-    body = request.get_json() or {}
-    if "criterion_name" in body and body["criterion_name"].strip():
-        rubric.criterion_name = body["criterion_name"].strip()
+    body = safe_json_body()
+    if "criterion_name" in body and str(body["criterion_name"]).strip():
+        rubric.criterion_name = str(body["criterion_name"]).strip()
     if "max_marks" in body:
         rubric.max_marks = float(body["max_marks"])
     if "weightage" in body:
         rubric.weightage = float(body["weightage"])
     if "description" in body:
-        rubric.description = body["description"].strip()
+        rubric.description = str(body["description"]).strip()
 
-    db.session.commit()
-    cache_invalidate_prefix(f"rubrics:exam:{rubric.examination_id}", "exams:")
+    safe_db_commit(db, "update rubric")
+    purge_cache_prefixes(f"rubrics:exam:{rubric.examination_id}", "exams:")
     return jsonify({"message": "Rubric updated.", "rubric": rubric.to_dict()}), 200
 
 
-@admin_bp.route("/rubrics/<int:rubric_id>", methods=["DELETE"])
-@role_required("admin")
+@governance_bp.route("/rubrics/<int:rubric_id>", methods=["DELETE"])
+@require_roles("admin")
 def delete_exam_rubric(rubric_id):
     rubric = db.session.get(ExaminationRubric, rubric_id)
     if not rubric:
-        return jsonify({"error": "Rubric not found."}), 404
+        return build_error_response("Rubric not found.", 404, "RUBRIC_NOT_FOUND")
 
     eid = rubric.examination_id
     db.session.delete(rubric)
-    db.session.commit()
-    cache_invalidate_prefix(f"rubrics:exam:{eid}", "exams:")
+    safe_db_commit(db, "delete rubric")
+    purge_cache_prefixes(f"rubrics:exam:{eid}", "exams:")
     return jsonify({"message": "Rubric deleted."}), 200
 
 
-@admin_bp.route("/examiners", methods=["GET"])
-@role_required("admin")
+@governance_bp.route("/examiners", methods=["GET"])
+@require_roles("admin")
 def list_examiners():
     rows = User.query.filter_by(role="examiner").order_by(User.name.asc()).all()
     out = []
@@ -520,10 +529,10 @@ def list_examiners():
     return jsonify({"examiners": out}), 200
 
 
-@admin_bp.route("/examiners", methods=["POST"])
-@role_required("admin")
+@governance_bp.route("/examiners", methods=["POST"])
+@require_roles("admin")
 def create_examiner():
-    body = request.get_json() or {}
+    body = safe_json_body()
     name = (body.get("name") or "").strip()
     email = (body.get("email") or "").strip().lower()
     uname = (body.get("username") or "").strip().lower() or (email.split("@")[0] if email else "")
@@ -535,12 +544,12 @@ def create_examiner():
     status = (body.get("status") or "Active").strip()
 
     if not name or not email:
-        return jsonify({"error": "Name and email are required."}), 400
-    if len(pwd) < 6:
-        return jsonify({"error": "Password must be at least 6 characters."}), 400
+        return build_error_response("Name and email are required.", 400)
+    if len(str(pwd)) < 6:
+        return build_error_response("Password must be at least 6 characters.", 400)
 
     if User.query.filter((User.email == email) | (User.username == uname)).first():
-        return jsonify({"error": "User with this email or username already exists."}), 409
+        return build_error_response("User with this email or username already exists.", 409)
 
     exm = User(
         name=name,
@@ -553,7 +562,7 @@ def create_examiner():
         specialization=spec,
         status=status,
     )
-    exm.set_password(pwd)
+    exm.set_password(str(pwd))
     db.session.add(exm)
     db.session.flush()
 
@@ -561,54 +570,54 @@ def create_examiner():
         if db.session.get(Examination, int(eid)):
             db.session.add(ExaminerAssignment(examination_id=int(eid), examiner_id=exm.id))
 
-    db.session.commit()
-    cache_invalidate_prefix("admin:", "exams:")
+    safe_db_commit(db, "create examiner")
+    purge_cache_prefixes("admin:", "exams:")
     return jsonify({"message": "Examiner added.", "examiner": exm.to_dict()}), 201
 
 
-@admin_bp.route("/examiners/<int:examiner_id>", methods=["PUT"])
-@role_required("admin")
+@governance_bp.route("/examiners/<int:examiner_id>", methods=["PUT"])
+@require_roles("admin")
 def update_examiner(examiner_id):
     exm = User.query.filter_by(id=examiner_id, role="examiner").first()
     if not exm:
-        return jsonify({"error": "Examiner not found."}), 404
+        return build_error_response("Examiner not found.", 404)
 
-    body = request.get_json() or {}
-    if "name" in body and body["name"].strip():
-        exm.name = body["name"].strip()
+    body = safe_json_body()
+    if "name" in body and str(body["name"]).strip():
+        exm.name = str(body["name"]).strip()
     if "contact_details" in body:
-        exm.contact_details = body["contact_details"].strip()
+        exm.contact_details = str(body["contact_details"]).strip()
     if "department" in body:
-        exm.department = body["department"].strip()
+        exm.department = str(body["department"]).strip()
     if "designation" in body:
-        exm.designation = body["designation"].strip()
+        exm.designation = str(body["designation"]).strip()
     if "specialization" in body:
-        exm.specialization = body["specialization"].strip()
+        exm.specialization = str(body["specialization"]).strip()
     if "status" in body:
-        exm.status = body["status"].strip()
+        exm.status = str(body["status"]).strip()
     if body.get("password"):
-        exm.set_password(body["password"])
+        exm.set_password(str(body["password"]))
 
-    db.session.commit()
-    cache_invalidate_prefix("admin:", "exams:")
+    safe_db_commit(db, "update examiner")
+    purge_cache_prefixes("admin:", "exams:")
     return jsonify({"message": "Examiner updated.", "examiner": exm.to_dict()}), 200
 
 
-@admin_bp.route("/examiners/<int:examiner_id>", methods=["DELETE"])
-@role_required("admin")
+@governance_bp.route("/examiners/<int:examiner_id>", methods=["DELETE"])
+@require_roles("admin")
 def delete_examiner(examiner_id):
     exm = User.query.filter_by(id=examiner_id, role="examiner").first()
     if not exm:
-        return jsonify({"error": "Examiner not found."}), 404
+        return build_error_response("Examiner not found.", 404)
 
     db.session.delete(exm)
-    db.session.commit()
-    cache_invalidate_prefix("admin:", "exams:")
+    safe_db_commit(db, "delete examiner")
+    purge_cache_prefixes("admin:", "exams:")
     return jsonify({"message": "Examiner removed."}), 200
 
 
-@admin_bp.route("/students", methods=["GET"])
-@role_required("admin")
+@governance_bp.route("/students", methods=["GET"])
+@require_roles("admin")
 def list_students():
     rows = User.query.filter_by(role="student").order_by(User.created_at.desc()).all()
     out = []
@@ -620,26 +629,26 @@ def list_students():
     return jsonify({"students": out}), 200
 
 
-@admin_bp.route("/students/<int:student_id>", methods=["PUT"])
-@role_required("admin")
+@governance_bp.route("/students/<int:student_id>", methods=["PUT"])
+@require_roles("admin")
 def update_student(student_id):
     st = User.query.filter_by(id=student_id, role="student").first()
     if not st:
-        return jsonify({"error": "Student not found."}), 404
+        return build_error_response("Student not found.", 404)
 
-    body = request.get_json() or {}
+    body = safe_json_body()
     if "status" in body:
         st.status = body["status"]
     if "department" in body:
         st.department = body["department"]
     if "roll_number" in body:
         st.roll_number = body["roll_number"]
-    db.session.commit()
+    safe_db_commit(db, "update student")
     return jsonify({"message": "Student updated.", "student": st.to_dict()}), 200
 
 
-@admin_bp.route("/slots", methods=["GET"])
-@role_required("admin")
+@governance_bp.route("/slots", methods=["GET"])
+@require_roles("admin")
 def list_all_slots():
     eid = request.args.get("examination_id", type=int)
     exm_id = request.args.get("examiner_id", type=int)
@@ -654,36 +663,36 @@ def list_all_slots():
     return jsonify({"slots": [s.to_dict(include_bookings=True) for s in rows]}), 200
 
 
-@admin_bp.route("/slots/<int:slot_id>/reschedule", methods=["PUT"])
-@role_required("admin")
+@governance_bp.route("/slots/<int:slot_id>/reschedule", methods=["PUT"])
+@require_roles("admin")
 def admin_reschedule_slot(slot_id):
     slot = db.session.get(ExaminationSlot, slot_id)
     if not slot:
-        return jsonify({"error": "Slot not found."}), 404
+        return build_error_response("Slot not found.", 404)
 
-    body = request.get_json() or {}
+    body = safe_json_body()
     prev_slot_str = f"{slot.date} ({slot.start_time}-{slot.end_time})"
 
-    if "date" in body and body["date"].strip():
-        slot.date = body["date"].strip()
-    if "start_time" in body and body["start_time"].strip():
-        slot.start_time = body["start_time"].strip()
-    if "end_time" in body and body["end_time"].strip():
-        slot.end_time = body["end_time"].strip()
+    if "date" in body and str(body["date"]).strip():
+        slot.date = str(body["date"]).strip()
+    if "start_time" in body and str(body["start_time"]).strip():
+        slot.start_time = str(body["start_time"]).strip()
+    if "end_time" in body and str(body["end_time"]).strip():
+        slot.end_time = str(body["end_time"]).strip()
     if "meeting_link" in body:
-        slot.meeting_link = body["meeting_link"].strip()
+        slot.meeting_link = str(body["meeting_link"]).strip()
     if "venue" in body:
-        slot.venue = body["venue"].strip()
+        slot.venue = str(body["venue"]).strip()
     if "max_capacity" in body:
-        slot.max_capacity = int(body["max_capacity"])
+        slot.max_capacity = parse_positive_int(body["max_capacity"], "max_capacity")
         slot.recalculate_seats()
     if "status" in body:
-        slot.status = body["status"].strip()
+        slot.status = str(body["status"]).strip()
 
     if "examiner_id" in body and body["examiner_id"]:
         new_ex = User.query.filter_by(id=int(body["examiner_id"]), role="examiner").first()
         if not new_ex:
-            return jsonify({"error": "Examiner not found."}), 404
+            return build_error_response("Examiner not found.", 404)
         slot.examiner_id = new_ex.id
         if not ExaminerAssignment.query.filter_by(examination_id=slot.examination_id, examiner_id=new_ex.id).first():
             db.session.add(ExaminerAssignment(examination_id=slot.examination_id, examiner_id=new_ex.id))
@@ -704,13 +713,13 @@ def admin_reschedule_slot(slot_id):
                 )
             )
 
-    db.session.commit()
-    cache_invalidate_prefix("admin:", "exams:", "slots:")
+    safe_db_commit(db, "reschedule slot")
+    purge_cache_prefixes("admin:", "exams:", "slots:")
     return jsonify({"message": "Slot updated.", "slot": slot.to_dict(include_bookings=True)}), 200
 
 
-@admin_bp.route("/bookings", methods=["GET"])
-@role_required("admin")
+@governance_bp.route("/bookings", methods=["GET"])
+@require_roles("admin")
 def list_all_bookings():
     eid = request.args.get("examination_id", type=int)
     st = request.args.get("status")
@@ -724,27 +733,27 @@ def list_all_bookings():
     return jsonify({"bookings": [b.to_dict() for b in rows]}), 200
 
 
-@admin_bp.route("/bookings/<int:booking_id>/reschedule", methods=["PUT"])
-@role_required("admin")
+@governance_bp.route("/bookings/<int:booking_id>/reschedule", methods=["PUT"])
+@require_roles("admin")
 def admin_reschedule_booking(booking_id):
     bk = db.session.get(Booking, booking_id)
     if not bk:
-        return jsonify({"error": "Booking not found."}), 404
+        return build_error_response("Booking not found.", 404)
 
-    body = request.get_json() or {}
+    body = safe_json_body()
     target_id = body.get("new_slot_id")
     reason = (body.get("reason") or "Rescheduled by Admin.").strip()
 
     if not target_id:
-        return jsonify({"error": "new_slot_id is required."}), 400
+        return build_error_response("new_slot_id is required.", 400)
 
-    new_slot = db.session.get(ExaminationSlot, int(target_id))
+    new_slot = db.session.get(ExaminationSlot, parse_positive_int(target_id, "new_slot_id"))
     if not new_slot:
-        return jsonify({"error": "Target slot not found."}), 404
+        return build_error_response("Target slot not found.", 404)
     if new_slot.examination_id != bk.examination_id:
-        return jsonify({"error": "Target slot belongs to a different examination."}), 400
+        return build_error_response("Target slot belongs to a different examination.", 400)
     if new_slot.available_seats <= 0 and new_slot.id != bk.slot_id:
-        return jsonify({"error": "Target slot is full."}), 400
+        return build_error_response("Target slot is full.", 400)
 
     old_slot = bk.slot
     bk.slot_id = new_slot.id
@@ -772,13 +781,13 @@ def admin_reschedule_booking(booking_id):
             notif_type="booking",
         )
     )
-    db.session.commit()
-    cache_invalidate_prefix("admin:", "exams:", "slots:")
+    safe_db_commit(db, "reschedule booking")
+    purge_cache_prefixes("admin:", "exams:", "slots:")
     return jsonify({"message": "Booking rescheduled.", "booking": bk.to_dict()}), 200
 
 
-@admin_bp.route("/search", methods=["GET"])
-@role_required("admin")
+@governance_bp.route("/search", methods=["GET"])
+@require_roles("admin")
 def admin_search():
     q = (request.args.get("q") or "").strip().lower()
     cat = (request.args.get("category") or "all").strip().lower()
@@ -833,27 +842,27 @@ def admin_search():
     }), 200
 
 
-@admin_bp.route("/jobs/daily-reminder", methods=["POST"])
-@role_required("admin")
+@governance_bp.route("/jobs/daily-reminder", methods=["POST"])
+@require_roles("admin")
 def trigger_daily_reminder_job():
-    info = dispatch_task(send_daily_exam_reminders, triggered_by="admin")
+    info = dispatch_background_job(dispatch_daily_reminders, triggered_by="admin")
     return jsonify({"message": "Daily reminder job finished.", "dispatch": info}), 200
 
 
-@admin_bp.route("/jobs/monthly-report", methods=["POST"])
-@role_required("admin")
+@governance_bp.route("/jobs/monthly-report", methods=["POST"])
+@require_roles("admin")
 def trigger_monthly_report_job():
-    info = dispatch_task(generate_monthly_exam_report, triggered_by="admin")
+    info = dispatch_background_job(compile_monthly_report, triggered_by="admin")
     return jsonify({"message": "Monthly report generated.", "dispatch": info}), 200
 
 
-@admin_bp.route("/jobs/logs", methods=["GET"])
-@role_required("admin")
+@governance_bp.route("/jobs/logs", methods=["GET"])
+@require_roles("admin")
 def get_job_logs():
     rows = JobExecutionLog.query.order_by(JobExecutionLog.created_at.desc()).limit(30).all()
     return jsonify({"logs": [r.to_dict() for r in rows]}), 200
 
 
-@admin_bp.route("/reports/download/<path:filename>", methods=["GET"])
+@governance_bp.route("/reports/download/<path:filename>", methods=["GET"])
 def download_admin_report(filename):
-    return send_from_directory(Config.REPORTS_FOLDER, filename, as_attachment=True)
+    return send_from_directory(ServerSettings.REPORTS_FOLDER, filename, as_attachment=True)

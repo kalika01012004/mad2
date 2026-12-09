@@ -1,28 +1,36 @@
+"""Student dashboard, exam search, slot booking, scorecards, and CSV export endpoints."""
+
 import os
 from datetime import date
-from flask import Blueprint, request, jsonify, send_from_directory, send_file
-from models import (
-    db,
+from flask import Blueprint, jsonify, request, send_file, send_from_directory
+
+from api.guards import require_roles, resolve_authenticated_user
+from caching.store import fetch_cached, purge_cache_prefixes, store_cached
+from core.resilience import build_error_response, parse_positive_int, safe_db_commit, safe_json_body
+from core.settings import ServerSettings
+from database.entities import (
+    Booking,
     Course,
     Examination,
     ExaminationSlot,
-    Booking,
     Notification,
+    db,
 )
-from routes import role_required, get_current_user
-from cache import cache_get, cache_set, cache_invalidate_prefix
-from tasks import export_student_exam_history_csv, generate_student_scorecard_pdf, dispatch_task
-from config import Config
+from workers.jobs import (
+    dispatch_background_job,
+    export_learner_history_csv,
+    render_scorecard_pdf,
+)
 
-student_bp = Blueprint("student", __name__, url_prefix="/api/student")
+learner_bp = Blueprint("learner", __name__, url_prefix="/api/student")
 
 
-@student_bp.route("/dashboard", methods=["GET"])
-@role_required("student")
-def student_dashboard():
-    usr = get_current_user()
+@learner_bp.route("/dashboard", methods=["GET"])
+@require_roles("student")
+def learner_dashboard():
+    usr = resolve_authenticated_user()
 
-    exams_list = cache_get("exams:student_available")
+    exams_list = fetch_cached("exams:student_available")
     if exams_list is None:
         rows = (
             Examination.query.filter(Examination.status != "Draft")
@@ -30,9 +38,9 @@ def student_dashboard():
             .all()
         )
         exams_list = [e.to_dict(include_details=True) for e in rows]
-        cache_set("exams:student_available", exams_list, timeout=90)
+        store_cached("exams:student_available", exams_list, timeout=90)
 
-    slots_list = cache_get("slots:student_available")
+    slots_list = fetch_cached("slots:student_available")
     if slots_list is None:
         open_rows = (
             ExaminationSlot.query.filter(
@@ -43,7 +51,7 @@ def student_dashboard():
             .all()
         )
         slots_list = [s.to_dict() for s in open_rows if s.examination and s.examination.status != "Draft"]
-        cache_set("slots:student_available", slots_list, timeout=60)
+        store_cached("slots:student_available", slots_list, timeout=60)
 
     my_bk = (
         Booking.query.filter_by(student_id=usr.id)
@@ -76,16 +84,16 @@ def student_dashboard():
     }), 200
 
 
-@student_bp.route("/examinations", methods=["GET"])
-@role_required("student")
-def search_examinations():
+@learner_bp.route("/examinations", methods=["GET"])
+@require_roles("student")
+def filter_examinations():
     q = (request.args.get("q") or "").strip().lower()
     cid = request.args.get("course_id", type=int)
     etype = (request.args.get("exam_type") or "").strip()
     st = (request.args.get("status") or "").strip()
 
     key = f"exams:search:{q}:{cid}:{etype}:{st}"
-    cached = cache_get(key)
+    cached = fetch_cached(key)
     if cached is not None:
         return jsonify({"examinations": cached, "cached": True}), 200
 
@@ -106,21 +114,21 @@ def search_examinations():
                 continue
         out.append(ex.to_dict(include_details=True))
 
-    cache_set(key, out, timeout=90)
+    store_cached(key, out, timeout=90)
     return jsonify({"examinations": out, "cached": False}), 200
 
 
-@student_bp.route("/examinations/<int:exam_id>/slots", methods=["GET"])
-@role_required("student")
-def list_examination_slots_for_student(exam_id):
+@learner_bp.route("/examinations/<int:exam_id>/slots", methods=["GET"])
+@require_roles("student")
+def fetch_exam_slots(exam_id):
     key = f"slots:exam:{exam_id}"
-    cached = cache_get(key)
+    cached = fetch_cached(key)
     if cached is not None:
         return jsonify({"slots": cached, "cached": True}), 200
 
     exam = db.session.get(Examination, exam_id)
     if not exam or exam.status == "Draft":
-        return jsonify({"error": "Examination not found."}), 404
+        return build_error_response("Examination not found.", 404, "EXAM_NOT_FOUND")
 
     rows = (
         ExaminationSlot.query.filter_by(examination_id=exam.id)
@@ -129,39 +137,41 @@ def list_examination_slots_for_student(exam_id):
         .all()
     )
     out = [s.to_dict(include_bookings=False) for s in rows]
-    cache_set(key, out, timeout=60)
+    store_cached(key, out, timeout=60)
     return jsonify({"slots": out, "cached": False}), 200
 
 
-@student_bp.route("/bookings", methods=["GET"])
-@role_required("student")
-def list_my_bookings():
-    usr = get_current_user()
+@learner_bp.route("/bookings", methods=["GET"])
+@require_roles("student")
+def fetch_learner_bookings():
+    usr = resolve_authenticated_user()
     rows = Booking.query.filter_by(student_id=usr.id).order_by(Booking.booking_date.desc()).all()
     return jsonify({"bookings": [b.to_dict() for b in rows]}), 200
 
 
-@student_bp.route("/bookings", methods=["POST"])
-@role_required("student")
-def book_slot():
-    usr = get_current_user()
-    body = request.get_json() or {}
+@learner_bp.route("/bookings", methods=["POST"])
+@require_roles("student")
+def reserve_slot():
+    usr = resolve_authenticated_user()
+    body = safe_json_body()
     sid = body.get("slot_id")
     if not sid:
-        return jsonify({"error": "slot_id is required."}), 400
+        return build_error_response("slot_id is required.", 400)
 
-    slot = db.session.get(ExaminationSlot, int(sid))
+    slot = db.session.get(ExaminationSlot, parse_positive_int(sid, "slot_id"))
     if not slot:
-        return jsonify({"error": "Slot not found."}), 404
+        return build_error_response("Slot not found.", 404, "SLOT_NOT_FOUND")
 
     exam = slot.examination
     if not exam:
-        return jsonify({"error": "Examination not found."}), 404
+        return build_error_response("Examination not found.", 404, "EXAM_NOT_FOUND")
 
     if not exam.is_slot_booking_allowed():
-        return jsonify({
-            "error": f"Booking is closed for '{exam.name}' ({exam.slot_booking_start} to {exam.slot_booking_end})."
-        }), 400
+        return build_error_response(
+            f"Booking is closed for '{exam.name}' ({exam.slot_booking_start} to {exam.slot_booking_end}).",
+            400,
+            "BOOKING_WINDOW_CLOSED",
+        )
 
     existing = Booking.query.filter(
         Booking.student_id == usr.id,
@@ -169,13 +179,15 @@ def book_slot():
         Booking.status.in_(["Booked", "Completed"]),
     ).first()
     if existing:
-        return jsonify({
-            "error": f"You already have a booking for '{exam.name}'. Only one slot is allowed per examination."
-        }), 409
+        return build_error_response(
+            f"You already have a booking for '{exam.name}'. Only one slot is allowed per examination.",
+            409,
+            "DUPLICATE_BOOKING",
+        )
 
     slot.recalculate_seats()
     if slot.status != "Available" or slot.available_seats <= 0:
-        return jsonify({"error": "This slot is full or unavailable."}), 400
+        return build_error_response("This slot is full or unavailable.", 400, "SLOT_FULL")
 
     bk = Booking(
         student_id=usr.id,
@@ -199,9 +211,9 @@ def book_slot():
             notif_type="booking",
         )
     )
-    db.session.commit()
+    safe_db_commit(db, "book slot")
 
-    cache_invalidate_prefix("admin:", "exams:", "slots:")
+    purge_cache_prefixes("admin:", "exams:", "slots:")
     return jsonify({
         "message": "Slot booked.",
         "booking": bk.to_dict(),
@@ -209,25 +221,25 @@ def book_slot():
     }), 201
 
 
-@student_bp.route("/bookings/<int:booking_id>/cancel", methods=["POST"])
-@role_required("student")
-def cancel_booking(booking_id):
-    usr = get_current_user()
+@learner_bp.route("/bookings/<int:booking_id>/cancel", methods=["POST"])
+@require_roles("student")
+def revoke_booking(booking_id):
+    usr = resolve_authenticated_user()
     bk = Booking.query.filter_by(id=booking_id, student_id=usr.id).first()
     if not bk:
-        return jsonify({"error": "Booking not found."}), 404
+        return build_error_response("Booking not found.", 404, "BOOKING_NOT_FOUND")
 
     if bk.status != "Booked":
-        return jsonify({"error": f"Cannot cancel booking with status '{bk.status}'."}), 400
+        return build_error_response(f"Cannot cancel booking with status '{bk.status}'.", 400)
 
     if bk.evaluation:
-        return jsonify({"error": "Cannot cancel an evaluated booking."}), 400
+        return build_error_response("Cannot cancel an evaluated booking.", 400)
 
     exam = bk.examination
     today_str = date.today().isoformat()
 
     if exam and exam.slot_booking_end and today_str > exam.slot_booking_end and not exam.slot_booking_open:
-        return jsonify({"error": f"Cancellation deadline ({exam.slot_booking_end}) has passed."}), 400
+        return build_error_response(f"Cancellation deadline ({exam.slot_booking_end}) has passed.", 400)
 
     bk.status = "Cancelled"
     slot = bk.slot
@@ -243,45 +255,45 @@ def cancel_booking(booking_id):
             notif_type="cancellation",
         )
     )
-    db.session.commit()
+    safe_db_commit(db, "cancel booking")
 
-    cache_invalidate_prefix("admin:", "exams:", "slots:")
+    purge_cache_prefixes("admin:", "exams:", "slots:")
     return jsonify({"message": "Booking cancelled.", "booking": bk.to_dict()}), 200
 
 
-@student_bp.route("/results", methods=["GET"])
-@role_required("student")
-def view_published_results():
-    usr = get_current_user()
+@learner_bp.route("/results", methods=["GET"])
+@require_roles("student")
+def fetch_published_results():
+    usr = resolve_authenticated_user()
     rows = Booking.query.filter_by(student_id=usr.id).order_by(Booking.booking_date.desc()).all()
     out = [b.to_dict() for b in rows if b.evaluation and b.examination and b.examination.results_published]
     return jsonify({"results": out}), 200
 
 
-@student_bp.route("/bookings/<int:booking_id>/scorecard", methods=["GET"])
-@role_required("student", "admin")
-def download_scorecard(booking_id):
-    usr = get_current_user()
+@learner_bp.route("/bookings/<int:booking_id>/scorecard", methods=["GET"])
+@require_roles("student", "admin")
+def fetch_scorecard_pdf(booking_id):
+    usr = resolve_authenticated_user()
     bk = db.session.get(Booking, booking_id)
     if not bk:
-        return jsonify({"error": "Booking not found."}), 404
+        return build_error_response("Booking not found.", 404, "BOOKING_NOT_FOUND")
     if usr.role == "student" and bk.student_id != usr.id:
-        return jsonify({"error": "Access denied."}), 403
+        return build_error_response("Access denied.", 403)
     if not bk.evaluation or (usr.role == "student" and not bk.examination.results_published):
-        return jsonify({"error": "Scorecard not available yet."}), 400
+        return build_error_response("Scorecard not available yet.", 400)
 
-    pdf = generate_student_scorecard_pdf(bk.id)
+    pdf = render_scorecard_pdf(bk.id)
     if not pdf or not os.path.exists(pdf):
-        return jsonify({"error": "Could not generate scorecard PDF."}), 500
+        return build_error_response("Could not generate scorecard PDF.", 500, "PDF_GENERATION_FAILED")
 
     return send_file(pdf, as_attachment=True, download_name=os.path.basename(pdf))
 
 
-@student_bp.route("/exports/csv", methods=["POST"])
-@role_required("student")
-def trigger_csv_export():
-    usr = get_current_user()
-    info = dispatch_task(export_student_exam_history_csv, usr.id)
+@learner_bp.route("/exports/csv", methods=["POST"])
+@require_roles("student")
+def request_csv_export():
+    usr = resolve_authenticated_user()
+    info = dispatch_background_job(export_learner_history_csv, usr.id)
     res = info.get("result") or {}
     return jsonify({
         "message": "Examination history CSV exported.",
@@ -291,6 +303,6 @@ def trigger_csv_export():
     }), 200
 
 
-@student_bp.route("/exports/download/<path:filename>", methods=["GET"])
-def download_csv_export(filename):
-    return send_from_directory(Config.EXPORTS_FOLDER, filename, as_attachment=True)
+@learner_bp.route("/exports/download/<path:filename>", methods=["GET"])
+def serve_csv_export(filename):
+    return send_from_directory(ServerSettings.EXPORTS_FOLDER, filename, as_attachment=True)

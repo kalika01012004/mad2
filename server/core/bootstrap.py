@@ -1,7 +1,9 @@
-from models import db, User
+"""Programmatic database schema creation and default administrator seeding."""
+
+from database.entities import db, User
 
 
-def init_db_and_seed(app, seed_demo_data=False):
+def initialize_database(app, seed_demo_data=False):
     with app.app_context():
         db.create_all()
 
